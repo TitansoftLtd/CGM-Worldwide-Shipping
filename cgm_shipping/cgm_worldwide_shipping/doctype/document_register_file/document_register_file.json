@@ -12,36 +12,36 @@
  ],
  "fields": [
   {
-   "columns": 4,
    "fieldname": "file",
    "fieldtype": "Attach",
    "in_list_view": 1,
    "label": "File",
-   "reqd": 1
+   "reqd": 1,
+   "width": 360
   },
   {
-   "columns": 3,
    "fieldname": "label",
    "fieldtype": "Data",
    "in_list_view": 1,
-   "label": "What it is"
+   "label": "What it is",
+   "width": 200
   },
   {
-   "columns": 2,
    "fieldname": "uploaded_by",
    "fieldtype": "Link",
    "in_list_view": 1,
    "label": "Uploaded By",
    "options": "User",
-   "read_only": 1
+   "read_only": 1,
+   "width": 160
   },
   {
-   "columns": 2,
    "fieldname": "uploaded_on",
    "fieldtype": "Datetime",
    "in_list_view": 1,
    "label": "Uploaded On",
-   "read_only": 1
+   "read_only": 1,
+   "width": 170
   }
  ],
  "index_web_pages_for_search": 1,

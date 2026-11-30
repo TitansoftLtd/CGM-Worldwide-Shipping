@@ -253,6 +253,8 @@ override_doctype_class = {
     "cgm_shipping.cgm_worldwide_shipping.overrides.salary_slip.CGMSalarySlip",
     "Notification":
     "cgm_shipping.cgm_worldwide_shipping.customizations.notification_routing.CGMNotification",
+    "Leave Application":
+    "cgm_shipping.cgm_worldwide_shipping.overrides.leave_application.CGMLeaveApplication",
 }
 
 # Document Events

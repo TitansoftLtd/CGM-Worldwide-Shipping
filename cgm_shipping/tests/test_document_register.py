@@ -108,9 +108,13 @@ class TestTheListView(unittest.TestCase):
 
 
 class TestTheForm(unittest.TestCase):
-	def test_attachments_are_private(self):
-		"""A public file is served to anyone with the link, permissions or not."""
-		self.assertFalse(frappe.get_meta(REGISTER).make_attachments_public)
+	def test_attachments_are_public(self):
+		"""The client's decision, pinned so a later change is a deliberate one.
+
+		A public file is served from `/files/` with no permission check, so the access
+		list governs the record and not the file. See the companion case below.
+		"""
+		self.assertTrue(frappe.get_meta(REGISTER).make_attachments_public)
 
 	def test_the_dates_sit_in_their_own_collapsed_section(self):
 		"""The client asked for them out of the way, openable when filled."""
@@ -192,7 +196,8 @@ class TestARealDocument(unittest.TestCase):
 			{
 				"doctype": "File",
 				"file_name": f"{self.doc.name}-note.txt",
-				"is_private": 1,
+				# Exactly what an upload through the form would do.
+				"is_private": not frappe.get_meta(REGISTER).make_attachments_public,
 				"attached_to_doctype": REGISTER,
 				"attached_to_name": self.doc.name,
 				"content": "kept",
@@ -236,16 +241,40 @@ class TestARealDocument(unittest.TestCase):
 		self.assertFalse(self._may_read(self.outsider))
 		self.assertFalse(self._in_list(self.outsider))
 
-	def test_the_attachment_closes_with_it(self):
-		"""The file is the point: a blocked record with a reachable file is no good."""
+	def test_the_attachment_does_not_close_with_it(self):
+		"""The cost of public uploads, written down rather than discovered later.
+
+		Naming people hides the record, and the file stays reachable to anyone holding
+		its URL. If this ever needs to be false, the doctype goes back to private
+		attachments and this case flips with it.
+		"""
 		self._restrict_to(self.named)
-		self.assertFalse(self._may_download(self.outsider))
+		self.assertFalse(self._may_read(self.outsider))
+		self.assertTrue(self._may_download(self.outsider))
 
 	def test_the_person_named_keeps_both(self):
 		self._restrict_to(self.named)
 		self.assertTrue(self._may_read(self.named))
 		self.assertTrue(self._in_list(self.named))
 		self.assertTrue(self._may_download(self.named))
+
+	def test_access_chosen_before_the_first_save_applies_at_once(self):
+		"""The client: people name who may open it before the document exists."""
+		doc = frappe.get_doc(
+			{
+				"doctype": REGISTER,
+				"title": "Restricted from the start",
+				"access_users": [{"user": self.named, "can_edit": 0}],
+			}
+		).insert()
+		try:
+			frappe.set_user(self.outsider)
+			self.assertFalse(frappe.has_permission(REGISTER, "read", doc=doc.name))
+			frappe.set_user(self.named)
+			self.assertTrue(frappe.has_permission(REGISTER, "read", doc=doc.name))
+		finally:
+			frappe.set_user("Administrator")
+			frappe.delete_doc(REGISTER, doc.name, force=True, ignore_permissions=True)
 
 	def test_a_named_reader_cannot_change_it(self):
 		self._restrict_to(self.named)

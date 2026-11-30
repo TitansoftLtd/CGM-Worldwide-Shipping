@@ -2,9 +2,15 @@
 // For license information, please see license.txt
 
 // The Access tab, built like Role's Users tab: a list of people with an Add User
-// dialog, writing straight away rather than waiting on a form save.
+// dialog and a Remove on each row.
+//
+// It works before the record exists. On a new document the rows are held on the form
+// and saved with it, so access can be set before anyone could ever open it. Once the
+// document is saved each change is written on its own, with no save to remember.
 
 const METHODS = "cgm_shipping.cgm_worldwide_shipping.doctype.document_register.document_register";
+const ACCESS_FIELD = "access_users";
+const ACCESS_DOCTYPE = "Document Register Access";
 
 frappe.ui.form.on("Document Register", {
 	refresh(frm) {
@@ -19,15 +25,41 @@ frappe.ui.form.on("Document Register", {
 	},
 });
 
+// Who and when, filled as soon as the file lands rather than on save. The server
+// fills either one if it arrives empty, so this is display, not the record of truth.
+frappe.ui.form.on("Document Register File", {
+	file(frm, cdt, cdn) {
+		const row = locals[cdt][cdn];
+		if (!row.file) return;
+		if (!row.uploaded_by) {
+			frappe.model.set_value(cdt, cdn, "uploaded_by", frappe.session.user);
+		}
+		if (!row.uploaded_on) {
+			frappe.model.set_value(cdt, cdn, "uploaded_on", frappe.datetime.now_datetime());
+		}
+	},
+});
+
 class AccessTab {
 	constructor(frm) {
 		this.frm = frm;
 	}
 
+	get unsaved() {
+		return this.frm.is_new();
+	}
+
 	get can_manage() {
+		// On a new document the person filling it in is the creator-to-be.
 		return (
-			this.frm.doc.owner === frappe.session.user || frappe.user.has_role("System Manager")
+			this.unsaved ||
+			this.frm.doc.owner === frappe.session.user ||
+			frappe.user.has_role("System Manager")
 		);
+	}
+
+	get rows() {
+		return this.frm.doc[ACCESS_FIELD] || [];
 	}
 
 	get wrapper() {
@@ -38,15 +70,6 @@ class AccessTab {
 	build() {
 		const wrapper = this.wrapper && this.wrapper.empty();
 		if (!wrapper) return;
-
-		if (this.frm.is_new()) {
-			wrapper.html(
-				`<div class="text-muted">${__(
-					"Save this document first to choose who can open it."
-				)}</div>`
-			);
-			return;
-		}
 
 		// EmbeddedList is lazy (not in the desk bundle).
 		frappe
@@ -121,15 +144,41 @@ class AccessTab {
 	}
 
 	get_data() {
-		return frappe
-			.xcall(`${METHODS}.get_access_users`, { name: this.frm.doc.name })
-			.then((rows) => rows || []);
+		if (!this.unsaved) {
+			return frappe
+				.xcall(`${METHODS}.get_access_users`, { name: this.frm.doc.name })
+				.then((rows) => rows || []);
+		}
+
+		// Not saved yet, so the names live on the form. Look up who they are to show.
+		const rows = this.rows;
+		if (!rows.length) return Promise.resolve([]);
+
+		return frappe.db
+			.get_list("User", {
+				filters: { name: ["in", rows.map((row) => row.user)] },
+				fields: ["name", "full_name", "email"],
+				limit: 0,
+			})
+			.then((users) => {
+				const known = {};
+				(users || []).forEach((user) => (known[user.name] = user));
+				return rows.map((row) => {
+					const user = known[row.user] || {};
+					return {
+						name: row.user,
+						full_name: user.full_name || row.user,
+						email: user.email || row.user,
+						can_edit: row.can_edit,
+					};
+				});
+			});
 	}
 
-	// Each write saves the record, so an unsaved form would be rolled back by the
-	// reload that follows.
+	// A saved document is written one change at a time, and the reload that follows
+	// would roll back anything else left unsaved on the form.
 	guard_unsaved() {
-		if (!this.frm.is_dirty()) return true;
+		if (this.unsaved || !this.frm.is_dirty()) return true;
 		frappe.msgprint({
 			title: __("Unsaved Changes"),
 			message: __("Save this document before changing who can open it."),
@@ -142,7 +191,7 @@ class AccessTab {
 		if (!this.guard_unsaved()) return;
 
 		const listed = (this.list.data || []).map((row) => row.name);
-		const exclude = listed.concat([this.frm.doc.owner]);
+		const exclude = listed.concat([this.frm.doc.owner || frappe.session.user]);
 		const dialog = new frappe.ui.Dialog({
 			title: __("Add User"),
 			fields: [
@@ -166,10 +215,15 @@ class AccessTab {
 			],
 			primary_action_label: __("Add"),
 			primary_action: (values) => {
-				this.write("add_access_user", {
-					user: values.user,
-					can_edit: values.can_edit ? 1 : 0,
-				}).then(() => dialog.hide());
+				const can_edit = values.can_edit ? 1 : 0;
+				if (this.unsaved) {
+					this.add_locally(values.user, can_edit);
+					dialog.hide();
+					return;
+				}
+				this.write("add_access_user", { user: values.user, can_edit }).then(() =>
+					dialog.hide()
+				);
 			},
 		});
 		dialog.show();
@@ -177,17 +231,45 @@ class AccessTab {
 
 	toggle_edit(row) {
 		if (!this.guard_unsaved()) return;
+
+		if (this.unsaved) {
+			const local = this.rows.find((r) => r.user === row.name);
+			if (local) local.can_edit = local.can_edit ? 0 : 1;
+			this.after_local_change();
+			return;
+		}
 		this.write("set_can_edit", { user: row.name, can_edit: row.can_edit ? 0 : 1 });
 	}
 
 	remove(row) {
 		if (!this.guard_unsaved()) return;
+
+		const label = frappe.utils.escape_html(row.full_name || row.name);
 		frappe.confirm(
-			__("Remove {0}? They will no longer be able to open this document.", [
-				frappe.utils.escape_html(row.full_name || row.name),
-			]),
-			() => this.write("remove_access_user", { user: row.name })
+			__("Remove {0}? They will no longer be able to open this document.", [label]),
+			() => {
+				if (this.unsaved) {
+					this.frm.doc[ACCESS_FIELD] = this.rows.filter((r) => r.user !== row.name);
+					this.after_local_change();
+					return;
+				}
+				this.write("remove_access_user", { user: row.name });
+			}
 		);
+	}
+
+	add_locally(user, can_edit) {
+		const row = frappe.model.add_child(this.frm.doc, ACCESS_DOCTYPE, ACCESS_FIELD);
+		row.user = user;
+		row.can_edit = can_edit;
+		this.after_local_change();
+	}
+
+	after_local_change() {
+		this.rows.forEach((row, index) => (row.idx = index + 1));
+		this.frm.refresh_field(ACCESS_FIELD);
+		this.frm.dirty();
+		this.refresh();
 	}
 
 	write(method, args) {
