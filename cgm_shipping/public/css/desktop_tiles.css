@@ -1,0 +1,30 @@
+/* App tile labels on /app/desktop.
+ *
+ * Frappe sizes a tile at 127px with 16px of padding, leaving 95px of caption, and
+ * ellipsises anything longer on one line. "CGM Worldwide Shipping" became
+ * "CGM Shippi...", and so did Manufacturing and ERPNext Settings.
+ *
+ * Wider tiles with a little less padding fit most names on one line, and a second
+ * line catches the rest. Heights are untouched so the grid stays aligned.
+ */
+
+body.desktop-page .desktop-container > .icons-container > .icons > .desktop-icon {
+	width: 148px;
+	padding-left: 10px;
+	padding-right: 10px;
+}
+
+body.desktop-page .desktop-icon .icon-caption {
+	text-wrap: wrap;
+}
+
+body.desktop-page .desktop-icon .icon-title {
+	white-space: normal;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	overflow-wrap: break-word;
+}

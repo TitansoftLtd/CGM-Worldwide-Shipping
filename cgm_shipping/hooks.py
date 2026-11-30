@@ -36,6 +36,7 @@ app_include_css = [
 	"/assets/cgm_shipping/css/operational_updates.css",
 	"/assets/cgm_shipping/css/opportunity_intake_wizard.css",
 	"/assets/cgm_shipping/css/cgm_shipping_workspace.css",
+	"/assets/cgm_shipping/css/desktop_tiles.css",
 ]
 app_include_js = [
 	# Must load before cgm_status_field.js - status grids call attach helpers from this file.
@@ -224,6 +225,8 @@ permission_query_conditions = {
             ".get_permission_query_conditions"),
     "Material Request": ("cgm_shipping.cgm_worldwide_shipping.customizations.request_visibility"
             ".material_request_query_conditions"),
+    "Document Register": ("cgm_shipping.cgm_worldwide_shipping.doctype.document_register"
+            ".document_register.get_permission_query_conditions"),
 }
 
 has_permission = {
@@ -233,6 +236,9 @@ has_permission = {
     "Material Request":
     ("cgm_shipping.cgm_worldwide_shipping.customizations.request_visibility"
      ".material_request_has_permission"),
+    "Document Register":
+    ("cgm_shipping.cgm_worldwide_shipping.doctype.document_register"
+     ".document_register.has_permission"),
 }
 
 # Document class overrides
