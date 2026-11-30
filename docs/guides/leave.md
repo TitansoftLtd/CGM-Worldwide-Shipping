@@ -148,13 +148,42 @@ Each hand-off sends one email, to the person whose turn it is:
 
 **"Leave approver is mandatory"** - the Leave Approver field is blank. Fill it in; if you do not know who it should be, ask HR to set it on your Employee record.
 
-**Insufficient balance** - you are applying for more days than you currently hold. For Annual Leave, remember days accrue monthly, so your balance today is lower than your full-year entitlement.
+**Insufficient balance** - you are applying for more days than you held on the dates you asked for. For Annual Leave, remember days accrue monthly, so the balance behind a date in March is much smaller than your full-year entitlement.
+
+The test is run on the day the leave starts and on every day after it, so an application is refused if it would put you below zero at any point, even where the balance looks healthy today. The order approvals happen in does not matter: a September application is judged on September, whether or not an October one was approved first. See [Approving out of order](#approving-out-of-order).
 
 **Overlapping application** - you already have an application covering one of these dates. Find it and cancel it before submitting a new one.
 
 **"Requires a supporting document"** - you are applying for sick leave without a medical note. Upload it in the **Supporting Document** field on the form.
 
 **Applied-for days look wrong** - the count excludes weekends and Kenya Holiday List holidays. If it still looks wrong, check whether Half Day is ticked.
+
+---
+
+## Approving out of order
+
+Approvers often deal with leave in batches, so a later application is frequently
+approved before an earlier one. That is fine, and it does not change whether an
+application is affordable.
+
+ERPNext on its own would get this wrong. Its check is "everything earned by the start
+date, minus everything taken anywhere in the leave period", which counts leave dated
+*after* an application against a balance that has not yet been credited with the days
+that fund it. Two applications that are both affordable would then pass or fail
+depending only on which was clicked first.
+
+CGM replaces that check with the running balance. Every credit and debit in the
+allocation is walked in date order, including the days being applied for, and the
+leave is allowed only when the balance never falls below zero at any point. That is
+stricter than ERPNext, not looser:
+
+- Leave you had the days for is approved, in any order.
+- Leave that would take you below zero on the day is refused, as before.
+- Leave that clears on the day but would strand leave already approved later in the
+  period is **also** refused, which ERPNext would have let through.
+
+Nothing is ever allowed to go negative. If an application is refused, the days were
+genuinely not there.
 
 ---
 
