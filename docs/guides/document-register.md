@@ -19,8 +19,10 @@ doctype itself, and a deploy will not undo the change.
    **What it is**. Who uploaded each file and when is stamped for you.
 4. **Save**.
 
-Files are private. They are served from `/private/files/`, and every download is
-checked against this record, so a link on its own opens nothing.
+**Files are public.** They are served from `/files/`, which the web server hands out
+without checking anything: not the access list below, not roles, not even a login.
+Anyone holding a file's address can open it, as can anyone they forward it to. Read
+the last section before putting something sensitive here.
 
 ---
 
@@ -78,11 +80,17 @@ already chases licence expiry can be pointed at them when that is wanted.
   role can read the database directly in any case. "Only these people" means
   private from colleagues, not private from whoever administers the system. A
   document that must not be visible to IT does not belong in the ERP.
-- **A restricted file's name can still be seen.** The File list view builds its own
-  query from role permissions and does not consult this rule, so someone with
-  Document Register access could see that a file exists, and what it is called, in a
-  File report. They cannot open or download it. Closing that too would mean adding
-  a condition to every File query in the system.
+- **Naming people hides the record, not its files.** This is the one to know. The
+  access list is enforced on the Document Register record: a document you are not
+  named on disappears from your list and refuses to open. The files attached to it
+  are public, so anyone who has a file's address can still download it, whether or
+  not they are on the list, and whether or not they are logged in.
+
+  That was a deliberate choice, so uploads behave the same way everywhere. The effect
+  is that the access list is about tidiness and discretion rather than secrecy: it
+  stops colleagues browsing documents that are not theirs, and it does not stop
+  someone who has been sent a link. Anything that must genuinely be unreadable needs
+  private attachments, which is a change to this doctype and a change to one test.
 
 ---
 

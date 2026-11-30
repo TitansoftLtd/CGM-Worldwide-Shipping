@@ -7,9 +7,9 @@ Access rule: no users on the Access tab means anyone with the role can open the
 record. Name even one user and only they, plus whoever created it, can. Frappe
 controller hooks can only deny, never grant, which is exactly that shape.
 
-Attachments ride along: `make_attachments_public` is off, and a private file's
-permission is resolved by asking its parent record, so these rules cover every
-download without a second gate.
+These rules cover the record, not its files. Uploads are public by the client's
+decision, so they are served from `/files/` with no permission check at all: the
+access list hides the record, and anyone holding a file's URL still has the file.
 """
 
 from __future__ import annotations
