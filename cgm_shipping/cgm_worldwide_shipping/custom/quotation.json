@@ -223,7 +223,7 @@
    "description": null,
    "docstatus": 0,
    "dt": "Quotation",
-   "fetch_from": "custom_shipment.custom_client_ref_no",
+   "fetch_from": "custom_shipment.custom_client_refrence_no",
    "fetch_if_empty": 1,
    "fieldname": "custom_client_ref_no",
    "fieldtype": "Data",
