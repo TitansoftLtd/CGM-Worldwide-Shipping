@@ -94,6 +94,7 @@ frappe.ui.form.on("Opportunity", {
 	},
 
 	custom_bill_of_lading(frm) {
+		clear_bl_derived_opportunity_fields_if_unlinked(frm);
 		sync_opportunity_transport_and_containers(frm);
 		sync_bl_propagation_from_link(frm, { silent: true });
 		cgm_shipping.opportunity_shipment.refresh_wizard_ui(frm);
@@ -966,10 +967,9 @@ function sync_bl_from_clients_documents(frm, opts = {}) {
 	const bl_link_field = get_opportunity_bl_link_field(frm);
 	const bl_row = find_bl_clients_document_row(frm);
 
+	// Never clear here: this runs on every refresh, including the one after the first
+	// save, which wiped fields the user had just typed. Unlinking clears them instead.
 	if (!bl_row) {
-		if (!bl_link_field || !frm.doc[bl_link_field]) {
-			clear_bl_derived_opportunity_fields(frm);
-		}
 		return;
 	}
 
@@ -1086,10 +1086,8 @@ function clear_bl_derived_opportunity_fields(frm) {
 	const bl_link_field = get_opportunity_bl_link_field(frm);
 	const container_field = get_container_table_field(frm);
 	const quantity_field = bl_link_field ? get_quantity_field(frm, bl_link_field) : null;
-	const tracking_fields = [
-		"custom_client_refrence_no",
-		"custom_batch_no",
-	];
+	// Client Reference No is typed at intake and mandatory, so it is never BL-derived.
+	const tracking_fields = ["custom_batch_no"];
 
 	if (container_field && (frm.doc[container_field] || []).length) {
 		frm.clear_table(container_field);
@@ -1106,6 +1104,18 @@ function clear_bl_derived_opportunity_fields(frm) {
 	if (bl_link_field && frm.doc[bl_link_field]) {
 		frm.set_value(bl_link_field, "");
 	}
+}
+
+// Dropping the BL is what retires its derived data, not a refresh.
+function clear_bl_derived_opportunity_fields_if_unlinked(frm) {
+	if (frm.doc.docstatus !== 0 || find_bl_clients_document_row(frm)) {
+		return;
+	}
+	const bl_link_field = get_opportunity_bl_link_field(frm);
+	if (bl_link_field && frm.doc[bl_link_field]) {
+		return;
+	}
+	clear_bl_derived_opportunity_fields(frm);
 }
 
 function hide_procurement_create_buttons(frm) {
