@@ -379,6 +379,10 @@ def set_role_groups(log):
 	for field, role, present in ROLE_GROUP_CHANGES:
 		if not settings.meta.has_field(field):
 			continue
+		# A role the site has not created yet fails link validation and stops migrate.
+		if present and not frappe.db.exists("Role", role):
+			log.append(f"Settings > {field}: {role} is not on this site, skipped")
+			continue
 		has = any(row.role == role for row in settings.get(field))
 		if present and not has:
 			settings.append(field, {"role": role})
@@ -389,6 +393,14 @@ def set_role_groups(log):
 		changed = True
 		log.append(f"Settings > {field}: {'added' if present else 'removed'} {role}")
 	if changed:
+		# A row left pointing at a deleted role blocks every save of the Single.
+		for field, _role, _present in ROLE_GROUP_CHANGES:
+			if not settings.meta.has_field(field):
+				continue
+			kept = [row for row in settings.get(field) if frappe.db.exists("Role", row.role)]
+			if len(kept) != len(settings.get(field)):
+				settings.set(field, kept)
+				log.append(f"Settings > {field}: dropped rows naming a role the site no longer has")
 		settings.flags.ignore_permissions = True
 		settings.save()
 
