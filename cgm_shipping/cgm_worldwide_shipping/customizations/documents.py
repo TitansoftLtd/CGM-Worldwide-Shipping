@@ -503,6 +503,8 @@ def upsert_shipment_document_row(
 	status: str | None = None,
 	remarks: str | None = None,
 	verify: bool = False,
+	verified_by: str | None = None,
+	verified_on=None,
 ) -> None:
 	"""Append or update one Shipment Document row on any parent (Project / Task)."""
 	if not document_type or not parent_doc.meta.has_field(table_field):
@@ -559,8 +561,9 @@ def upsert_shipment_document_row(
 		row.status = "Uploaded"
 
 	if verify and primary_attachment(row):
-		row.verified_by = row.get("verified_by") or frappe.session.user
-		row.verified_on = row.get("verified_on") or now_datetime()
+		# Keep whoever actually verified the source row; credit the saver only as a last resort.
+		row.verified_by = row.get("verified_by") or verified_by or frappe.session.user
+		row.verified_on = row.get("verified_on") or verified_on or now_datetime()
 
 
 def serialize_clients_document_row(row) -> dict:
@@ -1024,6 +1027,8 @@ def _append_or_update_shipment_document_row(
 			status="Verified" if verify else status,
 			remarks=source_row.get("remarks"),
 			verify=verify,
+			verified_by=source_row.get("verified_by"),
+			verified_on=source_row.get("verified_on"),
 		)
 		return
 
@@ -1142,7 +1147,15 @@ def carry_customer_attachments_to_project(project_doc, customer_ref):
 			append_verified_doc_row(project_doc, document_type, attachment_url)
 
 
-def append_task_document_row(task_doc, document_type, attachment_url, status=None, remarks=None):
+def append_task_document_row(
+	task_doc,
+	document_type,
+	attachment_url,
+	status=None,
+	remarks=None,
+	verified_by=None,
+	verified_on=None,
+):
 	"""Append or update a Shipment Document row on a Task."""
 	if not attachment_url or not document_type:
 		return
@@ -1157,6 +1170,8 @@ def append_task_document_row(task_doc, document_type, attachment_url, status=Non
 		status=status or "Verified",
 		remarks=remarks or "Carried from Project (approved on Lead/Opportunity/Customer)",
 		verify=(status or "Verified") == "Verified",
+		verified_by=verified_by,
+		verified_on=verified_on,
 	)
 
 
@@ -1198,6 +1213,8 @@ def carry_project_documents_to_sea_tasks(project_name, task_sequences=None):
 				status=row.status or "Verified",
 				remarks=row.remarks
 				or "Carried from Project (approved on Lead/Opportunity/Customer)",
+				verified_by=row.get("verified_by"),
+				verified_on=row.get("verified_on"),
 			)
 		frappe.flags.cgm_syncing_shipment_documents = True
 		try:

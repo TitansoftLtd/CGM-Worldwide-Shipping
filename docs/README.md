@@ -25,6 +25,8 @@ Welcome to the CGM Worldwide Shipping documentation. This wiki covers freight fo
 | [Job Groups & Per Diems](guides/per-diems.md) | HR, all employees | Job groups, rates, claiming per diem |
 | [Applying for Leave](guides/leave.md) | All employees | Balances, leave types, approvals |
 | [Payroll & HR](guides/payroll-hr.md) | HR, Payroll | Payroll and HR process notes |
+| [Roles & Access](guides/roles-and-access.md) | System Manager, IT | The three layers of access, every role and profile, diagnosing "I cannot see it" |
+| [Administration & Continuity](guides/administration.md) | System Manager, management | Administrator vs System Manager, and recovering access if the administrator leaves |
 | [CGM Shipping Settings](guides/settings.md) | System Manager | Every setting, tab by tab, and the child tables behind them |
 | [SMS Notifications](guides/sms-notifications.md) | System Manager, all staff | Workflow texts, who receives them, switching them on |
 | [Document Register](guides/document-register.md) | Everyone keeping documents | Keeping files, and choosing who may open them |
