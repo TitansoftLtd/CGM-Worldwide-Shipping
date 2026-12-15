@@ -706,8 +706,9 @@ function ui_from_task_role(frm) {
 		show_external_ref: true,
 		show_description: true,
 		auto_intake_intro: role === "Auto Complete" && frm.doc.status === "Completed",
-		hide_mark_complete:
-			is_app || is_fin || is_permit_app || is_permit_fin || role === "Auto Complete",
+		// Auto Complete keeps the button: when the automation did not fire, it is the
+		// only way to close the step, and the button already hides once Completed.
+		hide_mark_complete: is_app || is_fin || is_permit_app || is_permit_fin,
 		is_ucr_application: is_app && kind === "UCR",
 		is_ucr_finance: is_fin && kind === "UCR",
 		is_entry_application: is_app && kind === "ENTRY_SLIP",
