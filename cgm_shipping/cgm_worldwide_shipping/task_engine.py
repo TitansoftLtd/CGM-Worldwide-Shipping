@@ -274,6 +274,46 @@ def intake_sequences(template_name: str) -> list[int]:
 	)
 
 
+def retry_intake_auto_complete(project_doc) -> list[str]:
+	"""Close the intake steps when the client documents arrive after the plan was built.
+
+	The intake auto-complete runs once, as the task plan is created, and only when a
+	client document is already attached. A shipment opened before its paperwork kept
+	both steps Open for good, because nothing looked again: PROJ-0034 was created in
+	August and its documents came in November. Re-check on save so a later upload
+	closes them. Returns the intake tasks now Completed.
+	"""
+	from cgm_shipping.cgm_worldwide_shipping.customizations.project import (
+		project_ready_for_documents_received,
+	)
+	from cgm_shipping.cgm_worldwide_shipping.customizations.sea_clearance import (
+		auto_complete_initial_sea_tasks,
+	)
+	from cgm_shipping.cgm_worldwide_shipping.customizations.workflow_tasks import (
+		get_workflow_template_name,
+	)
+
+	open_seqs = frappe.get_all(
+		"Task",
+		filters={
+			"project": project_doc.name,
+			"status": "Open",
+			"custom_task_flow_key": ["!=", ""],
+		},
+		pluck="custom_sequence_no",
+	)
+	if not open_seqs:
+		return []
+
+	template = get_workflow_template_name(project_doc.name)
+	seqs = intake_sequences(template) if template else []
+	if not seqs or not set(seqs) & set(open_seqs):
+		return []
+	if not project_ready_for_documents_received(project_doc):
+		return []
+	return auto_complete_initial_sea_tasks(project_doc.name)
+
+
 def _run_post_create_automation(project_name: str, template_name: str) -> None:
 	"""Intake auto-complete and document carry when CRM documents are ready.
 
@@ -424,3 +464,4 @@ def on_project_after_insert(doc, method=None) -> None:
 
 def on_project_update(doc, method=None) -> None:
 	check_auto_completable_tasks(doc.name)
+	retry_intake_auto_complete(doc)
