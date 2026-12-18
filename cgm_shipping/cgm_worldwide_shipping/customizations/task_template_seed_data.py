@@ -329,8 +329,8 @@ def sea_import_lcl_tasks() -> list[dict]:
 
 def sea_export_tasks() -> list[dict]:
 	return [
-		_row(1, "Receive booking from shipping line", "Operations", doc=1),
-		_row(2, "Receive invoice and packing list from client", "Documentation", depends=1, doc=1),
+		_row(1, "Receive booking from shipping line", "Operations", doc=1, required_docs="Booking"),
+		_row(2, "Receive invoice and packing list from client", "Documentation", depends=1, doc=1, required_docs="CI, PKL"),
 		_row(3, "Collect empty container from depot", "Transport", depends=1),
 		_row(4, "Weigh truck with empty container", "Transport", depends=3),
 		_row(5, "Loading and stuffing at warehouse", "Field Operations", depends=4),
@@ -408,7 +408,7 @@ def air_import_tasks() -> list[dict]:
 			role="Auto Complete",
 		),
 		_row(7, "Client inspects and shares draft COC", "Operations", depends=6),
-		_row(8, "Client shares airwaybill", "Documentation", depends=7, doc=1, role="Document"),
+		_row(8, "Client shares airwaybill", "Documentation", depends=7, doc=1, role="Document", required_docs="AWB"),
 		_row(
 			9,
 			"Shipment arrival - manifest issued",
@@ -484,7 +484,7 @@ def air_export_tasks() -> list[dict]:
 		_row(1, "Receive documents from client", "Documentation", doc=1),
 		_row(2, "Get origin and destination address", "Operations", depends=1),
 		_row(3, "Check rates from airlines and select route", "Operations", depends=2),
-		_row(4, "Generate airwaybill number", "Documentation", depends=3, doc=1),
+		_row(4, "Generate airwaybill number", "Documentation", depends=3, doc=1, required_docs="AWB"),
 		_row(5, "Do customs export entry", "Declaration", depends=4),
 		_row(6, "Weigh package and confirm dimensions", "Field Operations", depends=5),
 		_row(7, "Book and pay freight and handling charges", "Finance", depends=6, finance=1),
@@ -580,7 +580,7 @@ def sea_transit_import_tasks() -> list[dict]:
 			"Field Operations",
 			description="Complete customs clearance with URA or the relevant destination-country authority.",
 		),
-		_row(10, "Obtain C2 and exit note", "Declaration", doc=1, role="Document"),
+		_row(10, "Obtain C2 and exit note", "Declaration", doc=1, role="Document", required_docs="C2, Exit Note"),
 		_row(11, "Obtain KPA release order", "Field Operations"),
 		_row(12, "Book trucks", "Transport"),
 		_row(13, "Create delivery note", "Documentation", doc=1, role="Document"),
@@ -610,7 +610,7 @@ def sea_transit_export_tasks() -> list[dict]:
 
 def road_transit_outbound_tasks() -> list[dict]:
 	return [
-		_row(1, "Receive invoice and packing list from client", "Documentation", doc=1),
+		_row(1, "Receive invoice and packing list from client", "Documentation", doc=1, required_docs="CI, PKL"),
 		_row(2, "Apply for COC and EAC certificate", "Operations", depends=1),
 		_row(3, "Finance pays COC and EAC fees", "Finance", depends=2, finance=1),
 		_row(4, "Process destination country entry", "Declaration", depends=3, finance=1),
@@ -707,7 +707,7 @@ def road_transit_inbound_tasks() -> list[dict]:
 		),
 		_row(10, "Border and ICD clearance", "Field Operations", depends=9),
 		_row(11, "Book trucks", "Transport", depends=10),
-		_row(12, "Obtain C2", "Declaration", depends=11, doc=1, role="Document"),
+		_row(12, "Obtain C2", "Declaration", depends=11, doc=1, role="Document", required_docs="C2"),
 		_row(13, "Monitor delivery to Kenya destination", "Transport", depends=12),
 	]
 
