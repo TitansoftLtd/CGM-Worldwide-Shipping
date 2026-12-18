@@ -404,6 +404,9 @@ cgm_shipping.opportunity_shipment._build_readiness_html = function (readiness) {
 				(doc.transport_document === "Bill of Lading" ||
 					doc.transport_document === "Air Waybill")
 		);
+	const airBookingLinked = transport_docs.some(
+		(doc) => doc.transport_document === "Booking Confirmation" && doc.linked_name
+	);
 	if (!deferred) {
 		if (alternateDocs.length >= 2 && !alternateLinked) {
 			items.push(
@@ -415,6 +418,9 @@ cgm_shipping.opportunity_shipment._build_readiness_html = function (readiness) {
 					return false;
 				}
 				if (doc.transport_document === "Booking Confirmation" && hasBlOrAwb) {
+					return false;
+				}
+				if (isAir && doc.transport_document === "Air Waybill" && airBookingLinked) {
 					return false;
 				}
 				return true;
@@ -573,6 +579,10 @@ cgm_shipping.opportunity_shipment.render_transport_documents_dashboard = functio
 				!(
 					doc.transport_document === "Booking Confirmation" &&
 					(flags || frm._cgm_intake_context?.readiness || {}).has_bl_or_awb
+				) &&
+				!(
+					doc.transport_document === "Air Waybill" &&
+					docs.some((d) => d.transport_document === "Booking Confirmation" && d.linked_name)
 				)
 					? " cgm-transport-doc-required"
 					: "";
