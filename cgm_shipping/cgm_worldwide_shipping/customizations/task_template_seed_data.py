@@ -357,6 +357,8 @@ def air_import_tasks() -> list[dict]:
 			role="Document Checkpoint",
 			# No COA: the master marks it optional and half the shipments lack one.
 			required_docs="CI, PKL",
+			# Closed at project creation when the client's CI and PKL are already attached.
+			intake=1,
 		),
 		_row(
 			2,

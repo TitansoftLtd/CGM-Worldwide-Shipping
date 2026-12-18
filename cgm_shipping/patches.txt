@@ -54,3 +54,4 @@ cgm_shipping.patches.require_import_charges_invoice
 cgm_shipping.patches.seed_shipment_type_field_rules
 cgm_shipping.patches.backfill_project_ports
 cgm_shipping.patches.hide_ports_on_air_shipment_types
+cgm_shipping.patches.complete_air_import_intake_task
