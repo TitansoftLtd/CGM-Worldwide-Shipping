@@ -599,11 +599,22 @@ function setup_add_bill_of_lading_button(frm) {
 	frm.remove_custom_button(__("Add Bill of Lading"), __("Shipment"));
 	frm.remove_custom_button(__("Add Bill of Lading"), __("Actions"));
 	frm.remove_custom_button(__("Add Booking Confirmation"), __("Actions"));
+	frm.remove_custom_button(__("Add Air Waybill"), __("Actions"));
 	if (frm.is_new() || !frm.doc.name) {
 		return;
 	}
 
-	if (!frm.doc.custom_bill_of_lading) {
+	// Air shipments take an Air Waybill where sea shipments take a Bill of Lading.
+	const is_air = project_is_air(frm);
+	if (is_air && frm.fields_dict.custom_air_waybill && !frm.doc.custom_air_waybill) {
+		frm.add_custom_button(
+			__("Add Air Waybill"),
+			() => open_air_waybill_from_project(frm),
+			__("Actions")
+		);
+	}
+
+	if (!is_air && !frm.doc.custom_bill_of_lading) {
 		frm.add_custom_button(
 			__("Add Bill of Lading"),
 			() => open_bill_of_lading_from_project(frm),
@@ -645,6 +656,42 @@ function open_bill_of_lading_from_project(frm) {
 				frappe.new_doc("Bill of Lading");
 			});
 		});
+}
+
+function open_air_waybill_from_project(frm) {
+	const opportunity = frm.doc.custom_source_opportunity;
+	if (opportunity) {
+		// Same hand-off as Add Bill of Lading: the form is prefilled from the Opportunity
+		// and the user comes back to it after submitting.
+		localStorage.setItem("cgm_return_opportunity", opportunity);
+		localStorage.setItem("cgm_awb_seed_opportunity", opportunity);
+	}
+
+	// What the Project already holds wins; the Opportunity fills any gaps on the form.
+	const route_options = {
+		linked_opportunity: opportunity || undefined,
+		customer: frm.doc.customer || undefined,
+		shipment_type: frm.doc.custom_shipment_type || undefined,
+		client_reference_no: frm.doc.custom_client_refrence_no || undefined,
+		airline: frm.doc.custom_airline || undefined,
+		eta: frm.doc.custom_eta || undefined,
+		etd: frm.doc.custom_etd || frm.doc.custom_expected_time_of_depatureetd || undefined,
+		weight_uom: frm.doc.custom_weight_uom || undefined,
+		net_weight: frm.doc.custom_net_weight || undefined,
+		gross_weight: frm.doc.custom_gross_weight || undefined,
+		number_of_packages: frm.doc.custom_number_of_packages || undefined,
+		package_type: frm.doc.custom_package_type || undefined,
+		description: frm.doc.custom_description_of_goods || undefined,
+	};
+	Object.keys(route_options).forEach((key) => {
+		if (route_options[key] === undefined) {
+			delete route_options[key];
+		}
+	});
+	frappe.route_options = route_options;
+	frappe.model.with_doctype("Air Waybill", () => {
+		frappe.new_doc("Air Waybill");
+	});
 }
 
 function open_booking_confirmation_from_project(frm) {
