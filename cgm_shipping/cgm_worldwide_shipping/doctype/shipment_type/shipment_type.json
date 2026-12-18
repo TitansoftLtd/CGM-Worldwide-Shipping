@@ -31,6 +31,8 @@
   "section_transport_documents",
   "transport_documents",
   "legacy_crm_labels",
+  "section_field_rules",
+  "field_rules",
   "section_required_documents",
   "required_documents",
   "section_break_newf",
@@ -181,6 +183,18 @@
    "fieldtype": "Table",
    "label": "Transport Documents",
    "options": "Shipment Type Transport Document"
+  },
+  {
+   "fieldname": "section_field_rules",
+   "fieldtype": "Section Break",
+   "label": "Field Visibility",
+   "description": "Choose which fields appear on the Opportunity and on each transport document (Booking Confirmation, Bill of Lading, Air Waybill) for this Shipment Type. Fields not listed keep their normal behaviour."
+  },
+  {
+   "fieldname": "field_rules",
+   "fieldtype": "Table",
+   "label": "Field Rules",
+   "options": "Shipment Type Field Rule"
   },
   {
    "description": "Documents that must be uploaded and verified on the Opportunity before Start Shipment. Configure per shipment type.",

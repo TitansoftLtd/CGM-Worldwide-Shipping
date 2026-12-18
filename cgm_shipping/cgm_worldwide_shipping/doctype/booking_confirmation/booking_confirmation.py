@@ -45,6 +45,7 @@ DOCUMENT_TYPE_CODE = "BOOKING"
 BOOKING_TO_OPPORTUNITY_FIELDS = (
 	("shipping_line", "custom_shipping_line"),
 	("vessel", "custom_vessel"),
+	("airline", "custom_airline"),
 	("etd", "custom_etd"),
 	("eta", "custom_eta"),
 	("booking_number", "custom_booking_ref"),

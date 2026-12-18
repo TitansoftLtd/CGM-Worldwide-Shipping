@@ -521,6 +521,11 @@ cgm_shipping.opportunity_shipment.toggle_package_fields = function (frm) {
 			frm.refresh_field(fieldname);
 		}
 	});
+
+	// Shipment Type > Field Visibility rules win over the layout defaults above.
+	if (cgm_shipping.field_rules) {
+		cgm_shipping.field_rules.apply_later(frm);
+	}
 };
 
 cgm_shipping.opportunity_shipment.on_after_save = function (frm) {
