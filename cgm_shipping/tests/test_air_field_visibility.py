@@ -187,12 +187,12 @@ class TestClearingStampedDefaults(unittest.TestCase):
         afv.clear_sea_only_fields_on_air(doc)
         self.assertEqual(doc["custom_berth_phase"], "After Vessel Berthed")
 
-    def test_tracker_mode_is_hidden_but_kept(self):
-        """The Shipment Type backfill would restore it, so clearing it is pointless."""
+    def test_tracker_mode_is_shown_and_kept_on_air(self):
+        """Air still has a tracker mode (ICD Nairobi / Export): shown, and never cleared."""
         doc = _Doc({"custom_mode_of_transport": "Air", "custom_container_tracker_mode": "ICD Nairobi"})
         afv.clear_sea_only_fields_on_air(doc)
         self.assertEqual(doc["custom_container_tracker_mode"], "ICD Nairobi")
-        self.assertIn("custom_container_tracker_mode", afv.SEA_ONLY_PROJECT_FIELDS)
+        self.assertNotIn("custom_container_tracker_mode", afv.SEA_ONLY_PROJECT_FIELDS)
 
     def test_a_sea_project_is_untouched(self):
         doc = _Doc({"custom_mode_of_transport": "Sea", "custom_berth_phase": "Before Vessel Berth"})

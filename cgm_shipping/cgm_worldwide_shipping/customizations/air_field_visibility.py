@@ -20,7 +20,6 @@ SEA_ONLY_PROJECT_FIELDS: tuple[str, ...] = (
 	"custom_clearance_port",
 	"custom_clearance_station",
 	"custom_station_code",
-	"custom_ecms_tracking_link",
 	"custom_cargo_cutoff",
 	# Air project names are client reference and quantity, no batch.
 	"custom_batch_no",
@@ -29,7 +28,6 @@ SEA_ONLY_PROJECT_FIELDS: tuple[str, ...] = (
 	"custom_container_tracker",
 	"custom_section_container_tracking",
 	"custom_container_tracking_html",
-	"custom_container_tracker_mode",
 	# Container deposit refund.
 	"custom_section_container_deposit_refund",
 	"custom_container_deposit_refund_status",
@@ -55,6 +53,10 @@ SEA_ONLY_PROJECT_FIELDS: tuple[str, ...] = (
 	"custom_port_arrival_confirmed_by",
 	"custom_column_break_before_berth",
 )
+
+#: Container Tracker Mode and ECMS Tracking Link are deliberately not listed: an Air shipment still has a tracker
+#: mode (ICD Nairobi for Air Import, Export for Air Export) and users need to see it, and
+#: cargo is tracked through ECMS whatever the mode.
 
 #: Sea's journey number. Air has none; the flight goes in Airline.
 SEA_ONLY_PROJECT_FIELDS = SEA_ONLY_PROJECT_FIELDS + ("custom_voyage_number",)
