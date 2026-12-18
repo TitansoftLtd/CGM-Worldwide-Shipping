@@ -357,6 +357,18 @@ async function collect_opportunity_start_shipment_actions(frm) {
 }
 
 function paint_opportunity_inner_actions(frm, actions) {
+	// Rebuilds are requested several times per load. Repainting an identical menu only
+	// makes the buttons blink, so leave it alone when it is already showing these actions.
+	const signature = actions.map((a) => a.label).join("|");
+	const $existing = frm.page.get_inner_group_button?.(CGM_OPPORTUNITY_ACTIONS);
+	if (
+		signature === frm._cgm_opp_actions_signature &&
+		$existing?.length &&
+		$existing.find(".dropdown-item").length === actions.length
+	) {
+		return;
+	}
+	frm._cgm_opp_actions_signature = signature;
 	clear_opportunity_inner_actions_group(frm);
 	actions.forEach(({ label, action }) => {
 		add_opportunity_inner_action(frm, label, () => action(frm));
@@ -383,6 +395,18 @@ function reposition_opportunity_actions_button(frm) {
 
 async function build_opportunity_inner_actions_menu(frm) {
 	if (cur_frm !== frm || frm.is_new() || frm.doc.__unsaved) {
+		return;
+	}
+
+	// Already showing the menu for this exact document state: nothing to rebuild.
+	const d = frm.doc;
+	const state_key = JSON.stringify([
+		d.name, d.modified, d.workflow_state, d.status, d.docstatus, d.custom_intake_stage,
+		d.custom_bill_of_lading, d.custom_air_waybill, d.custom_booking_confirmation,
+		d.custom_transport_docs_deferred,
+	]);
+	const $built = frm.page.get_inner_group_button?.(CGM_OPPORTUNITY_ACTIONS);
+	if (state_key === frm._cgm_opp_actions_state_key && $built?.length && $built.find(".dropdown-item").length) {
 		return;
 	}
 
@@ -417,6 +441,7 @@ async function build_opportunity_inner_actions_menu(frm) {
 	];
 
 	paint_opportunity_inner_actions(frm, actions);
+	frm._cgm_opp_actions_state_key = state_key;
 }
 
 frappe.ui.form.on("Shipment Document", {

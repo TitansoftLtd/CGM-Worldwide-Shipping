@@ -170,6 +170,19 @@ async function build_project_inner_actions_menu(frm) {
 		return;
 	}
 
+	// The menu is requested many times per load. Rebuilding it for the same document state
+	// only makes the buttons blink, so stop when it is already showing.
+	const d = frm.doc;
+	const state_key = JSON.stringify([d.name, d.modified, d.workflow_state, d.status, d.docstatus]);
+	const $built = frm.page.get_inner_group_button?.(CGM_PROJECT_ACTIONS);
+	if (
+		state_key === frm._cgm_proj_actions_state_key &&
+		$built?.length &&
+		$built.find(".dropdown-item").length
+	) {
+		return;
+	}
+
 	// Single inner-toolbar Actions menu — hide page-header Actions (workflow / attachments).
 	frm.page.clear_actions_menu();
 	frm.page.hide_actions_menu();
@@ -199,6 +212,7 @@ async function build_project_inner_actions_menu(frm) {
 	});
 
 	await append_project_attachment_actions(frm);
+	frm._cgm_proj_actions_state_key = state_key;
 }
 
 function mount_port_arrival_confirmation_button(frm) {

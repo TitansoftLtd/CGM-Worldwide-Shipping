@@ -312,7 +312,57 @@ cgm_shipping.opportunity_shipment._apply_mode_from_shipment_type = function (frm
 	}
 };
 
+/**
+ * The form asks for a wizard refresh from onload, refresh, link syncs and field events,
+ * often several times within one load. Each one re-renders the form, which shows as
+ * flicker. Calls made while an identical request is already running share its result;
+ * a call made after the form's state changed still runs, once, afterwards.
+ */
+cgm_shipping.opportunity_shipment._wizard_signature = function (frm, opts) {
+	const d = frm.doc;
+	return JSON.stringify([
+		frm.is_new() ? "" : d.name,
+		d.custom_shipment_type,
+		d.custom_bill_of_lading,
+		d.custom_air_waybill,
+		d.custom_booking_confirmation,
+		d.custom_transport_docs_deferred,
+		d.workflow_state,
+		Boolean(opts.skip_writes),
+	]);
+};
+
 cgm_shipping.opportunity_shipment.refresh_wizard_ui = function (frm, opts = {}) {
+	const ns = cgm_shipping.opportunity_shipment;
+	const signature = ns._wizard_signature(frm, opts);
+	const running = frm._cgm_wizard_running;
+	if (running) {
+		if (running.signature === signature) {
+			return running.promise;
+		}
+		// State changed while a request was running: run once more when it finishes.
+		if (!running.queued || running.queued.signature !== signature) {
+			let resolve;
+			const promise = new Promise((r) => (resolve = r));
+			running.queued = { signature, opts, promise, resolve };
+		}
+		return running.queued.promise;
+	}
+	const entry = { signature, queued: null };
+	entry.promise = Promise.resolve(ns._refresh_wizard_ui_impl(frm, opts)).finally(() => {
+		if (frm._cgm_wizard_running === entry) {
+			frm._cgm_wizard_running = null;
+		}
+		const next = entry.queued;
+		if (next) {
+			ns.refresh_wizard_ui(frm, next.opts).then(next.resolve, next.resolve);
+		}
+	});
+	frm._cgm_wizard_running = entry;
+	return entry.promise;
+};
+
+cgm_shipping.opportunity_shipment._refresh_wizard_ui_impl = function (frm, opts = {}) {
 	const skip_writes = Boolean(opts.skip_writes);
 	const opportunity = frm.is_new() ? null : frm.doc.name;
 	const shipment_type = frm.doc.custom_shipment_type || null;
