@@ -19,6 +19,7 @@ import frappe
 from cgm_shipping.cgm_worldwide_shipping import task_engine
 from cgm_shipping.cgm_worldwide_shipping.customizations import project as project_module
 from cgm_shipping.cgm_worldwide_shipping.customizations.task_template_registry import (
+	AIR_IMPORT_TEMPLATE,
 	ROAD_TRANSIT_INBOUND_TEMPLATE,
 	SEA_IMPORT_LCL_TEMPLATE,
 	SEA_IMPORT_TEMPLATE,
@@ -44,6 +45,8 @@ class TestIntakeTasksFromTemplate(unittest.TestCase):
 			{
 				SEA_IMPORT_TEMPLATE: [1, 2],
 				SEA_IMPORT_LCL_TEMPLATE: [1, 2],
+				# Closes once its Required Document Types (CI, PKL) are attached.
+				AIR_IMPORT_TEMPLATE: [1],
 				ROAD_TRANSIT_INBOUND_TEMPLATE: [1],
 				SEA_TRANSIT_IMPORT_TEMPLATE: [1],
 			},

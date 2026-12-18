@@ -69,7 +69,8 @@ def has_required_transport_documents(opportunity) -> bool:
 	"""True when Start Shipment transport gate is satisfied.
 
 	Sea: Bill of Lading and Booking Confirmation are interchangeable (either one).
-	Air: Air Waybill is the start document. Booking Confirmation is not required.
+	Air: Air Waybill or Booking Confirmation (either one) is enough to start; the
+	Air Waybill usually arrives later and can be linked afterwards.
 	Other required documents still use an OR within their set.
 
 	Operators may tick ``custom_transport_docs_deferred`` when none are available
@@ -80,6 +81,11 @@ def has_required_transport_documents(opportunity) -> bool:
 
 	if (opportunity.get("custom_bill_of_lading") or "").strip() or (
 		opportunity.get("custom_air_waybill") or ""
+	).strip():
+		return True
+
+	if _opportunity_is_air(opportunity) and (
+		opportunity.get("custom_booking_confirmation") or ""
 	).strip():
 		return True
 

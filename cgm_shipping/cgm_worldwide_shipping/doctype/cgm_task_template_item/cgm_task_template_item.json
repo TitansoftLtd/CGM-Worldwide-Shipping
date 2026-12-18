@@ -38,7 +38,7 @@
    "reqd": 1
   },
   {
-   "columns": 3,
+   "columns": 2,
    "fieldname": "subject",
    "fieldtype": "Data",
    "in_list_view": 1,
@@ -164,7 +164,9 @@
    "description": "When the project is created with the client's intake documents already on it (CI and packing list), the documents are copied onto this task and it is marked Completed.",
    "fieldname": "completes_on_intake",
    "fieldtype": "Check",
-   "label": "Complete When Client Documents Are In"
+   "label": "Complete When Client Documents Are In",
+   "in_list_view": 1,
+   "columns": 1
   },
   {
    "fieldname": "section_documents",
@@ -175,7 +177,9 @@
    "description": "Select Document Types from the master list. Each selection prefills Task Documents on the matching task and blocks Complete until attached. Available on every task role - document needs differ per step, not per role.",
    "fieldname": "required_document_types",
    "fieldtype": "Data",
-   "label": "Required Document Types"
+   "label": "Required Document Types",
+   "in_list_view": 1,
+   "columns": 2
   }
  ],
  "grid_page_length": 50,

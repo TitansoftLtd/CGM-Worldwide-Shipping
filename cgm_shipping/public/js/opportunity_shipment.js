@@ -312,7 +312,57 @@ cgm_shipping.opportunity_shipment._apply_mode_from_shipment_type = function (frm
 	}
 };
 
+/**
+ * The form asks for a wizard refresh from onload, refresh, link syncs and field events,
+ * often several times within one load. Each one re-renders the form, which shows as
+ * flicker. Calls made while an identical request is already running share its result;
+ * a call made after the form's state changed still runs, once, afterwards.
+ */
+cgm_shipping.opportunity_shipment._wizard_signature = function (frm, opts) {
+	const d = frm.doc;
+	return JSON.stringify([
+		frm.is_new() ? "" : d.name,
+		d.custom_shipment_type,
+		d.custom_bill_of_lading,
+		d.custom_air_waybill,
+		d.custom_booking_confirmation,
+		d.custom_transport_docs_deferred,
+		d.workflow_state,
+		Boolean(opts.skip_writes),
+	]);
+};
+
 cgm_shipping.opportunity_shipment.refresh_wizard_ui = function (frm, opts = {}) {
+	const ns = cgm_shipping.opportunity_shipment;
+	const signature = ns._wizard_signature(frm, opts);
+	const running = frm._cgm_wizard_running;
+	if (running) {
+		if (running.signature === signature) {
+			return running.promise;
+		}
+		// State changed while a request was running: run once more when it finishes.
+		if (!running.queued || running.queued.signature !== signature) {
+			let resolve;
+			const promise = new Promise((r) => (resolve = r));
+			running.queued = { signature, opts, promise, resolve };
+		}
+		return running.queued.promise;
+	}
+	const entry = { signature, queued: null };
+	entry.promise = Promise.resolve(ns._refresh_wizard_ui_impl(frm, opts)).finally(() => {
+		if (frm._cgm_wizard_running === entry) {
+			frm._cgm_wizard_running = null;
+		}
+		const next = entry.queued;
+		if (next) {
+			ns.refresh_wizard_ui(frm, next.opts).then(next.resolve, next.resolve);
+		}
+	});
+	frm._cgm_wizard_running = entry;
+	return entry.promise;
+};
+
+cgm_shipping.opportunity_shipment._refresh_wizard_ui_impl = function (frm, opts = {}) {
 	const skip_writes = Boolean(opts.skip_writes);
 	const opportunity = frm.is_new() ? null : frm.doc.name;
 	const shipment_type = frm.doc.custom_shipment_type || null;
@@ -404,6 +454,9 @@ cgm_shipping.opportunity_shipment._build_readiness_html = function (readiness) {
 				(doc.transport_document === "Bill of Lading" ||
 					doc.transport_document === "Air Waybill")
 		);
+	const airBookingLinked = transport_docs.some(
+		(doc) => doc.transport_document === "Booking Confirmation" && doc.linked_name
+	);
 	if (!deferred) {
 		if (alternateDocs.length >= 2 && !alternateLinked) {
 			items.push(
@@ -415,6 +468,9 @@ cgm_shipping.opportunity_shipment._build_readiness_html = function (readiness) {
 					return false;
 				}
 				if (doc.transport_document === "Booking Confirmation" && hasBlOrAwb) {
+					return false;
+				}
+				if (isAir && doc.transport_document === "Air Waybill" && airBookingLinked) {
 					return false;
 				}
 				return true;
@@ -515,6 +571,11 @@ cgm_shipping.opportunity_shipment.toggle_package_fields = function (frm) {
 			frm.refresh_field(fieldname);
 		}
 	});
+
+	// Shipment Type > Field Visibility rules win over the layout defaults above.
+	if (cgm_shipping.field_rules) {
+		cgm_shipping.field_rules.apply_later(frm);
+	}
 };
 
 cgm_shipping.opportunity_shipment.on_after_save = function (frm) {
@@ -573,6 +634,10 @@ cgm_shipping.opportunity_shipment.render_transport_documents_dashboard = functio
 				!(
 					doc.transport_document === "Booking Confirmation" &&
 					(flags || frm._cgm_intake_context?.readiness || {}).has_bl_or_awb
+				) &&
+				!(
+					doc.transport_document === "Air Waybill" &&
+					docs.some((d) => d.transport_document === "Booking Confirmation" && d.linked_name)
 				)
 					? " cgm-transport-doc-required"
 					: "";

@@ -213,7 +213,12 @@ def get_intake_wizard_context(
 				updates["custom_primary_doc_linked"] = doc.custom_primary_doc_linked
 			if doc.meta.has_field("custom_uses_container_tracking"):
 				updates["custom_uses_container_tracking"] = doc.custom_uses_container_tracking
-			frappe.db.set_value("Opportunity", opportunity, updates, update_modified=False)
+			# Best-effort repair done while merely reading the form. If it collides with
+			# another request (e.g. the user saving), skip it: the next save sets it anyway.
+			try:
+				frappe.db.set_value("Opportunity", opportunity, updates, update_modified=False)
+			except (frappe.QueryDeadlockError, frappe.QueryTimeoutError):
+				frappe.db.rollback()
 	elif shipment_type:
 		# Unsaved / new form: only expose shipment-type flags for preview,
 		# never Start Shipment blockers or documents-stage messaging.

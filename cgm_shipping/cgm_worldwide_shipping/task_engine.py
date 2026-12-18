@@ -362,6 +362,9 @@ def _auto_complete_intake_tasks(
 	from cgm_shipping.cgm_worldwide_shipping.customizations.sea_clearance import (
 		AUTO_COMPLETE_INTAKE_REMARK,
 	)
+	from cgm_shipping.cgm_worldwide_shipping.customizations.task import (
+		stamped_required_document_types_attached,
+	)
 	from cgm_shipping.cgm_worldwide_shipping.customizations.task_template_registry import (
 		workflow_flow_keys_for_template,
 	)
@@ -386,6 +389,10 @@ def _auto_complete_intake_tasks(
 			completed.append(task_name)
 			continue
 		task = frappe.get_doc("Task", task_name)
+		# A step that lists Required Document Types on its template row only closes
+		# once every one of them is attached; no list means any client documents do.
+		if not stamped_required_document_types_attached(task):
+			continue
 		task.status = "Completed"
 		task.completed_by = frappe.session.user
 		task.completed_on = now_datetime()

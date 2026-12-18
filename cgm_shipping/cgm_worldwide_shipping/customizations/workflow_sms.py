@@ -271,7 +271,7 @@ def deliver_sms(numbers: list[str], text: str, source: str = "") -> None:
 	numbers it worked out itself: the leave-approved text reads the Employee record,
 	whose cell number is not the one on the User.
 	"""
-	from frappe.core.doctype.sms_settings.sms_settings import _send_sms
+	from frappe.core.doctype.sms_settings.sms_settings import send_sms
 
 	from cgm_shipping.cgm_worldwide_shipping.customizations.notification_recipients import (
 		live_numbers,
@@ -281,7 +281,7 @@ def deliver_sms(numbers: list[str], text: str, source: str = "") -> None:
 	failed = []
 	for number in numbers:
 		try:
-			_send_sms([number], text, success_msg=False)
+			send_sms([number], text, success_msg=False)
 		except Exception as exc:
 			failed.append(f"{number}: {exc}")
 	if failed:

@@ -649,35 +649,72 @@ def _build_department_sql_conditions(stems: set[str]) -> str:
 	return "(" + " OR ".join(parts) + ")"
 
 
-def _build_linked_sea_task_sql(stems: set[str]) -> str | None:
+def _linked_finance_flow(column: str, value: str | None) -> str | None:
+	"""Responsibility flow whose Upload Receipt owner may read this Finance step."""
+	from cgm_shipping.cgm_worldwide_shipping.customizations.document_responsibilities import (
+		FLOW_PERMIT,
+		FLOW_SHIPPING_LINE,
+		FLOW_UCR,
+	)
+
+	if column == "custom_permit_stage":
+		return FLOW_PERMIT
+	return {PAYMENT_KIND_UCR: FLOW_UCR, PAYMENT_KIND_SHIPPING_LINE: FLOW_SHIPPING_LINE}.get(value)
+
+
+def _build_linked_sea_task_sql(stems: set[str], user: str | None = None) -> str | None:
 	"""SQL OR-clauses for linked UCR / permit / Shipping Line tasks in list views.
 
-	A department that owns one side of a link rule also sees the other side, when
-	the project has both steps. Matched on Task Role stamps, not step numbers.
+	Mirrors _user_can_access_linked_sea_project_task: a department that owns the
+	Application side only sees the paired *Finance* step when the user holds the
+	Upload Receipt responsibility for that flow. Owning the department alone is not
+	enough. The Application side is shown to Finance-side departments as before.
+	Matched on Task Role stamps, not step numbers.
 	"""
+	from cgm_shipping.cgm_worldwide_shipping.customizations.document_responsibilities import (
+		ACTION_UPLOAD_RECEIPT,
+		user_has_responsibility,
+	)
+
+	user = user or frappe.session.user
 	flow_in = sql_task_flow_key_in(column="lk.custom_task_flow_key")
-	# (show the finance side?, show the application side?)
 	sees_finance = bool(stems & _linked_application_department_stems())
 	sees_application = bool(stems & _linked_finance_department_stems())
 
-	parts: list[str] = []
-	for app_role, fin_role, column, values in _link_rules():
+	def clause(shown: str, other: str, column: str, values) -> str:
 		limit = (
 			f" AND `tabTask`.`{column}` IN ({', '.join(frappe.db.escape(v) for v in values)})"
 			if values
 			else ""
 		)
-		for shown, other, wanted in ((fin_role, app_role, sees_finance), (app_role, fin_role, sees_application)):
-			if not wanted:
-				continue
-			parts.append(
-				f"(`tabTask`.`custom_task_role` = {frappe.db.escape(shown)}{limit} "
-				f"AND EXISTS (SELECT 1 FROM `tabTask` lk "
-				f"WHERE lk.project = `tabTask`.project "
-				f"AND {flow_in} "
-				f"AND lk.custom_task_role = {frappe.db.escape(other)} "
-				f"AND lk.`{column}` = `tabTask`.`{column}` LIMIT 1))"
-			)
+		return (
+			f"(`tabTask`.`custom_task_role` = {frappe.db.escape(shown)}{limit} "
+			f"AND EXISTS (SELECT 1 FROM `tabTask` lk "
+			f"WHERE lk.project = `tabTask`.project "
+			f"AND {flow_in} "
+			f"AND lk.custom_task_role = {frappe.db.escape(other)} "
+			f"AND lk.`{column}` = `tabTask`.`{column}` LIMIT 1))"
+		)
+
+	parts: list[str] = []
+	for app_role, fin_role, column, values in _link_rules():
+		if sees_finance:
+			if values:
+				# Payment kinds: grant only the kinds this user may upload receipts for.
+				allowed = tuple(
+					v
+					for v in values
+					if (flow := _linked_finance_flow(column, v))
+					and user_has_responsibility(flow, ACTION_UPLOAD_RECEIPT, user)
+				)
+				if allowed:
+					parts.append(clause(fin_role, app_role, column, allowed))
+			else:
+				flow = _linked_finance_flow(column, None)
+				if flow and user_has_responsibility(flow, ACTION_UPLOAD_RECEIPT, user):
+					parts.append(clause(fin_role, app_role, column, values))
+		if sees_application:
+			parts.append(clause(app_role, fin_role, column, values))
 	if not parts:
 		return None
 	return "(" + " OR ".join(parts) + ")"
@@ -845,7 +882,7 @@ def get_permission_query_conditions(user: str | None = None) -> str | None:
 	if stems:
 		visibility_parts.insert(0, _build_department_sql_conditions(stems))
 
-	linked = _build_linked_sea_task_sql(stems)
+	linked = _build_linked_sea_task_sql(stems, user)
 	if linked:
 		visibility_parts.append(linked)
 
@@ -856,7 +893,7 @@ def get_permission_query_conditions(user: str | None = None) -> str | None:
 			visibility_parts.append(air_visible)
 		if stems:
 			visibility_parts.insert(0, _build_department_sql_conditions(stems))
-		linked = _build_linked_sea_task_sql(stems)
+		linked = _build_linked_sea_task_sql(stems, user)
 		if linked:
 			visibility_parts.append(linked)
 

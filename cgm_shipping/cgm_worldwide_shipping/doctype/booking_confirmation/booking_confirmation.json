@@ -13,6 +13,7 @@
   "column_break_bc_1",
   "linked_opportunity",
   "shipping_line",
+  "airline",
   "vessel",
   "voyage_number",
   "section_vessel",
@@ -77,6 +78,12 @@
    "fieldtype": "Link",
    "label": "Shipping Line",
    "options": "Supplier"
+  },
+  {
+   "fieldname": "airline",
+   "fieldtype": "Data",
+   "label": "Airline",
+   "hidden": 1
   },
   {
    "fieldname": "attach_booking",

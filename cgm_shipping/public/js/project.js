@@ -170,10 +170,27 @@ async function build_project_inner_actions_menu(frm) {
 		return;
 	}
 
+	// The menu is requested many times per load. Rebuilding it for the same document state
+	// only makes the buttons blink, so stop when it is already showing.
+	const d = frm.doc;
+	const state_key = JSON.stringify([d.name, d.modified, d.workflow_state, d.status, d.docstatus]);
+	const $built = frm.page.get_inner_group_button?.(CGM_PROJECT_ACTIONS);
+	if (
+		state_key === frm._cgm_proj_actions_state_key &&
+		$built?.length &&
+		$built.find(".dropdown-item").length
+	) {
+		return;
+	}
+
 	// Single inner-toolbar Actions menu — hide page-header Actions (workflow / attachments).
 	frm.page.clear_actions_menu();
 	frm.page.hide_actions_menu();
-	frm.page.btn_primary?.removeClass("hide");
+	// Frappe hides the primary button when there is nothing to save. Unhiding it
+	// unconditionally showed an empty black button, so only show one that has a label.
+	if (frm.page.btn_primary && (frm.page.btn_primary.text() || "").trim()) {
+		frm.page.btn_primary.removeClass("hide");
+	}
 	frm.page.clear_secondary_action();
 
 	const transitions = await frappe.workflow.get_transitions(frm.doc);
@@ -195,6 +212,7 @@ async function build_project_inner_actions_menu(frm) {
 	});
 
 	await append_project_attachment_actions(frm);
+	frm._cgm_proj_actions_state_key = state_key;
 }
 
 function mount_port_arrival_confirmation_button(frm) {
@@ -581,11 +599,22 @@ function setup_add_bill_of_lading_button(frm) {
 	frm.remove_custom_button(__("Add Bill of Lading"), __("Shipment"));
 	frm.remove_custom_button(__("Add Bill of Lading"), __("Actions"));
 	frm.remove_custom_button(__("Add Booking Confirmation"), __("Actions"));
+	frm.remove_custom_button(__("Add Air Waybill"), __("Actions"));
 	if (frm.is_new() || !frm.doc.name) {
 		return;
 	}
 
-	if (!frm.doc.custom_bill_of_lading) {
+	// Air shipments take an Air Waybill where sea shipments take a Bill of Lading.
+	const is_air = project_is_air(frm);
+	if (is_air && frm.fields_dict.custom_air_waybill && !frm.doc.custom_air_waybill) {
+		frm.add_custom_button(
+			__("Add Air Waybill"),
+			() => open_air_waybill_from_project(frm),
+			__("Actions")
+		);
+	}
+
+	if (!is_air && !frm.doc.custom_bill_of_lading) {
 		frm.add_custom_button(
 			__("Add Bill of Lading"),
 			() => open_bill_of_lading_from_project(frm),
@@ -627,6 +656,42 @@ function open_bill_of_lading_from_project(frm) {
 				frappe.new_doc("Bill of Lading");
 			});
 		});
+}
+
+function open_air_waybill_from_project(frm) {
+	const opportunity = frm.doc.custom_source_opportunity;
+	if (opportunity) {
+		// Same hand-off as Add Bill of Lading: the form is prefilled from the Opportunity
+		// and the user comes back to it after submitting.
+		localStorage.setItem("cgm_return_opportunity", opportunity);
+		localStorage.setItem("cgm_awb_seed_opportunity", opportunity);
+	}
+
+	// What the Project already holds wins; the Opportunity fills any gaps on the form.
+	const route_options = {
+		linked_opportunity: opportunity || undefined,
+		customer: frm.doc.customer || undefined,
+		shipment_type: frm.doc.custom_shipment_type || undefined,
+		client_reference_no: frm.doc.custom_client_refrence_no || undefined,
+		airline: frm.doc.custom_airline || undefined,
+		eta: frm.doc.custom_eta || undefined,
+		etd: frm.doc.custom_etd || frm.doc.custom_expected_time_of_depatureetd || undefined,
+		weight_uom: frm.doc.custom_weight_uom || undefined,
+		net_weight: frm.doc.custom_net_weight || undefined,
+		gross_weight: frm.doc.custom_gross_weight || undefined,
+		number_of_packages: frm.doc.custom_number_of_packages || undefined,
+		package_type: frm.doc.custom_package_type || undefined,
+		description: frm.doc.custom_description_of_goods || undefined,
+	};
+	Object.keys(route_options).forEach((key) => {
+		if (route_options[key] === undefined) {
+			delete route_options[key];
+		}
+	});
+	frappe.route_options = route_options;
+	frappe.model.with_doctype("Air Waybill", () => {
+		frappe.new_doc("Air Waybill");
+	});
 }
 
 function open_booking_confirmation_from_project(frm) {
@@ -1647,7 +1712,7 @@ function setup_company_deposit_invoice_button(frm) {
 			if (ctx.deposit_sales_invoice) {
 				frm.add_custom_button(__("View Company Deposit Invoice"), () => {
 					frappe.set_route("Form", "Sales Invoice", ctx.deposit_sales_invoice);
-				}, __("Shipment"));
+				}, CGM_PROJECT_ACTIONS);
 				return;
 			}
 			if (cint(ctx.deposit_company_invoice_pending)) {
@@ -1668,7 +1733,7 @@ function setup_company_deposit_invoice_button(frm) {
 							frappe.set_route("Form", "Sales Invoice", si_r.message);
 						},
 					});
-				}, __("Shipment"));
+				}, CGM_PROJECT_ACTIONS);
 			}
 		},
 	});
@@ -1948,7 +2013,7 @@ function setup_project_toolbar_buttons(frm) {
 	}, __("View"));
 	frm.add_custom_button(__("Post Container Charge Accrual"), () => {
 		post_container_charge_accrual(frm);
-	}, __("Shipment"));
+	}, CGM_PROJECT_ACTIONS);
 	frm.add_custom_button(__("Material Requests"), () => {
 		frappe.set_route("List", "Material Request", { custom_project: frm.doc.name });
 	}, __("View"));

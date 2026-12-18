@@ -1,0 +1,20 @@
+/*
+ * Project and Opportunity replace Frappe's page-header "Actions" menu with their own
+ * Actions menu in the form toolbar (project.js / crm_opportunity.js hide the native one
+ * once the form has loaded). Until that script runs the native menu is on screen, so it
+ * flashed and then vanished. Hide it from the start instead.
+ */
+body[data-route^="Form/Project/"] .page-head .standard-actions .actions-btn-group,
+body[data-route^="Form/Opportunity/"] .page-head .standard-actions .actions-btn-group {
+	display: none !important;
+}
+
+/*
+ * Frappe/ERPNext add stock Close and Reopen buttons to the Opportunity header. The form
+ * script removes them and offers Close / Reopen inside its own Actions menu, so they
+ * flashed on every load. Hide them from the start.
+ */
+body[data-route^="Form/Opportunity/"] .page-head .custom-actions > .btn[data-label="Close"],
+body[data-route^="Form/Opportunity/"] .page-head .custom-actions > .btn[data-label="Reopen"] {
+	display: none !important;
+}

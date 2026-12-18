@@ -33,6 +33,7 @@ from cgm_shipping.cgm_worldwide_shipping.customizations.fcl_batch import (
 from cgm_shipping.cgm_worldwide_shipping.customizations.shipment import (
 	apply_shipment_type_profile_to_doc,
 	get_cargo_type_field,
+	package_count_quantity_summary,
 )
 from cgm_shipping.cgm_worldwide_shipping.customizations.utils import coerce_numeric_fields
 
@@ -45,6 +46,7 @@ DOCUMENT_TYPE_CODE = "BOOKING"
 BOOKING_TO_OPPORTUNITY_FIELDS = (
 	("shipping_line", "custom_shipping_line"),
 	("vessel", "custom_vessel"),
+	("airline", "custom_airline"),
 	("etd", "custom_etd"),
 	("eta", "custom_eta"),
 	("booking_number", "custom_booking_ref"),
@@ -267,7 +269,14 @@ def summarize_booking_quantity(booking_doc) -> str:
 	if derived:
 		return derived
 	# Fall back to stored derived quantity when child sizes were not persisted.
-	return (booking_doc.get("quantity") or "").strip()
+	stored = (booking_doc.get("quantity") or "").strip()
+	if stored:
+		return stored
+	# No containers at all (an Air booking carries packages instead): same "12 Cartons"
+	# summary LCL and the Air Waybill use, so Quantity is not left empty.
+	return package_count_quantity_summary(
+		booking_doc.get("number_of_packages"), booking_doc.get("package_type")
+	)
 
 
 def requested_cargo_quantity_rows(booking_doc) -> list[dict]:

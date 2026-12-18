@@ -31,6 +31,11 @@ function toggle_cargo_fields(frm) {
 		frm.refresh_field("number_of_packages");
 		frm.refresh_field("package_type");
 	}
+
+	// Shipment Type > Field Visibility rules win over the cargo-type defaults above.
+	if (cgm_shipping.field_rules) {
+		cgm_shipping.field_rules.apply_later(frm);
+	}
 }
 
 function setup_booking_batch_autocomplete(frm) {
@@ -97,6 +102,10 @@ frappe.ui.form.on("Booking Confirmation", {
 
 	validate(frm) {
 		if ((frm.doc.requested_cargo_type || "").trim().toUpperCase() === "LCL") {
+			return;
+		}
+		// Hidden by the Shipment Type's field rules (e.g. Air): no container rows to check.
+		if (frm.fields_dict[REQUESTED_CONTAINERS_FIELD]?.df.hidden) {
 			return;
 		}
 		const rows = frm.doc[REQUESTED_CONTAINERS_FIELD] || [];

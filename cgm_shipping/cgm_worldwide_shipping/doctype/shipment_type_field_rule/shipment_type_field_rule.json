@@ -1,0 +1,60 @@
+{
+ "actions": [],
+ "creation": "2026-12-18 00:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "document_type",
+  "fieldname",
+  "field_label",
+  "behaviour"
+ ],
+ "fields": [
+  {
+   "fieldname": "document_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Document",
+   "options": "Opportunity\nProject\nBooking Confirmation\nBill of Lading\nAir Waybill",
+   "reqd": 1
+  },
+  {
+   "description": "Pick the field to control. The list is filled from the chosen Document.",
+   "fieldname": "fieldname",
+   "fieldtype": "Autocomplete",
+   "in_list_view": 1,
+   "label": "Field",
+   "reqd": 1
+  },
+  {
+   "fieldname": "field_label",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Field Label",
+   "read_only": 1
+  },
+  {
+   "default": "Hide",
+   "description": "Hide: not shown. Show: shown even if the form hides it by default. Read Only: locked, filled automatically from the transport document.",
+   "fieldname": "behaviour",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Behaviour",
+   "options": "Hide\nShow\nRead Only",
+   "reqd": 1
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-18 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "CGM Worldwide Shipping",
+ "name": "Shipment Type Field Rule",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "creation",
+ "sort_order": "ASC",
+ "states": []
+}
