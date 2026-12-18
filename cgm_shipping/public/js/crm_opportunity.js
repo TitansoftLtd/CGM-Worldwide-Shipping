@@ -533,9 +533,11 @@ function find_bl_clients_document_row(frm) {
 		return null;
 	}
 	const rows = frm.doc[docs_field] || [];
+	// Only a row typed as a Bill of Lading may be matched to a Bill of Lading. Falling back
+	// to any attached file linked unrelated rows (DO, CI, COA...) to whichever BL held the
+	// same file, and that BL then overwrote this Opportunity's shipment type and mode.
 	return (
 		rows.find((row) => row_has_shipment_document_file(row) && is_bl_document_type(row.document_type)) ||
-		rows.find((row) => row_has_shipment_document_file(row)) ||
 		null
 	);
 }
@@ -646,10 +648,15 @@ function apply_bl_classification_fields(frm, data) {
 	if (!data) {
 		return;
 	}
-	if (data.shipment_type) {
+	// A Bill of Lading only decides the shipment type when it is actually linked here.
+	// Otherwise keep what the user chose (e.g. Air Import).
+	const bl_link_field = get_opportunity_bl_link_field(frm);
+	const bl_linked = Boolean(bl_link_field && frm.doc[bl_link_field]);
+	const keep_type = !bl_linked && frm.doc.custom_shipment_type;
+	if (data.shipment_type && !keep_type) {
 		set_opportunity_bl_field(frm, "custom_shipment_type", data.shipment_type);
 	}
-	if (data.default_mode_of_transport) {
+	if (data.default_mode_of_transport && !keep_type) {
 		set_opportunity_bl_field(frm, "custom_mode_of_transport", data.default_mode_of_transport);
 	}
 	const cargo_type_field = get_opportunity_cargo_type_field(frm);
