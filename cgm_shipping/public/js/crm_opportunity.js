@@ -182,7 +182,11 @@ function configure_opportunity_workflow_actions(frm) {
 function hide_opportunity_page_actions_menu(frm) {
 	frm.page.clear_actions_menu();
 	frm.page.hide_actions_menu();
-	frm.page.btn_primary?.removeClass("hide");
+	// Frappe hides the primary button when there is nothing to save; unhiding it
+	// unconditionally showed an empty button, so only show one that has a label.
+	if (frm.page.btn_primary && (frm.page.btn_primary.text() || "").trim()) {
+		frm.page.btn_primary.removeClass("hide");
+	}
 	frm.page.clear_secondary_action();
 }
 

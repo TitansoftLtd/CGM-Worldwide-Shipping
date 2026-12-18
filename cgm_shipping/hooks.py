@@ -37,6 +37,7 @@ app_include_css = [
 	"/assets/cgm_shipping/css/opportunity_intake_wizard.css",
 	"/assets/cgm_shipping/css/cgm_shipping_workspace.css",
 	"/assets/cgm_shipping/css/desktop_tiles.css",
+	"/assets/cgm_shipping/css/cgm_form_toolbar.css",
 ]
 app_include_js = [
 	# Must load before cgm_status_field.js - status grids call attach helpers from this file.

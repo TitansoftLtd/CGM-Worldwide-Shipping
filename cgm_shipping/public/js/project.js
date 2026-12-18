@@ -173,7 +173,11 @@ async function build_project_inner_actions_menu(frm) {
 	// Single inner-toolbar Actions menu — hide page-header Actions (workflow / attachments).
 	frm.page.clear_actions_menu();
 	frm.page.hide_actions_menu();
-	frm.page.btn_primary?.removeClass("hide");
+	// Frappe hides the primary button when there is nothing to save. Unhiding it
+	// unconditionally showed an empty black button, so only show one that has a label.
+	if (frm.page.btn_primary && (frm.page.btn_primary.text() || "").trim()) {
+		frm.page.btn_primary.removeClass("hide");
+	}
 	frm.page.clear_secondary_action();
 
 	const transitions = await frappe.workflow.get_transitions(frm.doc);
