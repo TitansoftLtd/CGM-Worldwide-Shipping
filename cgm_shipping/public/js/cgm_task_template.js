@@ -12,6 +12,59 @@
 // `render` flag, so replace_field built the control without its input and the
 // row kept showing a plain text box with no Document Type list.
 
+// Frappe's MultiSelectList was written for filters, not form fields: it never reads the
+// value a document already holds (so a saved "CI, PKL" showed as an empty box) and it
+// hands back a list. This version stores and reads the comma-separated text this Data
+// field has always held, and shows the selected codes instead of "2 values selected".
+function csv_to_list(value) {
+	if (Array.isArray(value)) {
+		return value.map((v) => String(v).trim()).filter(Boolean);
+	}
+	return String(value || "")
+		.split(",")
+		.map((v) => v.trim())
+		.filter(Boolean);
+}
+
+frappe.ui.form.ControlCgmCsvMultiSelectList = class ControlCgmCsvMultiSelectList extends (
+	frappe.ui.form.ControlMultiSelectList
+) {
+	get_value() {
+		return (this.values || []).join(", ");
+	}
+
+	// The parent calls this with "" and relies on callers reading get_value() (it was
+	// built for filters). Inside a form that wrote "" to the document on every pick,
+	// so pass the real value.
+	parse_validate_and_set_in_model(_value, e) {
+		return super.parse_validate_and_set_in_model(this.get_value(), e);
+	}
+
+	set_value(value) {
+		return super.set_value(csv_to_list(value));
+	}
+
+	// Called on every refresh with what the document holds. Show it without writing
+	// it back, so opening a row never marks the template Not Saved.
+	set_input(value) {
+		this.last_value = this.value;
+		this.value = value;
+		const was_inside = this.inside_change_event;
+		this.inside_change_event = true;
+		try {
+			super.set_value(csv_to_list(value));
+		} finally {
+			// Restore, not clear: Frappe may be in the middle of its own change event.
+			this.inside_change_event = was_inside;
+		}
+	}
+
+	update_status() {
+		const values = this.values || [];
+		this.set_status(values.length ? frappe.utils.escape_html(values.join(", ")) : this.get_placeholder_text());
+	}
+};
+
 let _document_type_names_promise = null;
 
 function load_document_type_names() {
@@ -65,7 +118,7 @@ function apply_document_type_picker(frm) {
 		return;
 	}
 	try {
-		grid.update_docfield_property("required_document_types", "fieldtype", "MultiSelectList");
+		grid.update_docfield_property("required_document_types", "fieldtype", "CgmCsvMultiSelectList");
 		grid.update_docfield_property("required_document_types", "get_data", document_type_options);
 		// Values are validated server-side in CGMTaskTemplate.validate.
 		grid.update_docfield_property("required_document_types", "ignore_validation", 1);
