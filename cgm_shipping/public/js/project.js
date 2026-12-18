@@ -1712,7 +1712,7 @@ function setup_company_deposit_invoice_button(frm) {
 			if (ctx.deposit_sales_invoice) {
 				frm.add_custom_button(__("View Company Deposit Invoice"), () => {
 					frappe.set_route("Form", "Sales Invoice", ctx.deposit_sales_invoice);
-				}, __("Shipment"));
+				}, CGM_PROJECT_ACTIONS);
 				return;
 			}
 			if (cint(ctx.deposit_company_invoice_pending)) {
@@ -1733,7 +1733,7 @@ function setup_company_deposit_invoice_button(frm) {
 							frappe.set_route("Form", "Sales Invoice", si_r.message);
 						},
 					});
-				}, __("Shipment"));
+				}, CGM_PROJECT_ACTIONS);
 			}
 		},
 	});
@@ -2013,7 +2013,7 @@ function setup_project_toolbar_buttons(frm) {
 	}, __("View"));
 	frm.add_custom_button(__("Post Container Charge Accrual"), () => {
 		post_container_charge_accrual(frm);
-	}, __("Shipment"));
+	}, CGM_PROJECT_ACTIONS);
 	frm.add_custom_button(__("Material Requests"), () => {
 		frappe.set_route("List", "Material Request", { custom_project: frm.doc.name });
 	}, __("View"));
