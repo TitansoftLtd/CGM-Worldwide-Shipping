@@ -1984,12 +1984,42 @@ function open_project_deposit_refund_dialog(frm, ctx) {
 	});
 }
 
+// A template step marked "Confirmed From Shipment Actions" (air export arrival) is
+// confirmed here by anyone who can open the shipment.
+function setup_confirm_from_shipment_button(frm) {
+	frappe.call({
+		method: "cgm_shipping.cgm_worldwide_shipping.customizations.shipment_arrival.pending_confirmation",
+		args: { project: frm.doc.name },
+		callback: (r) => {
+			const step = r.message;
+			if (!step) {
+				return;
+			}
+			frm.remove_custom_button(step.subject, CGM_PROJECT_ACTIONS);
+			frm.add_custom_button(
+				step.subject,
+				() =>
+					frappe.confirm(__("{0}?", [step.subject]), () =>
+						frappe.call({
+							method: "cgm_shipping.cgm_worldwide_shipping.customizations.shipment_arrival.confirm_from_shipment",
+							args: { project: frm.doc.name },
+							freeze: true,
+							callback: () => frm.reload_doc(),
+						})
+					),
+				CGM_PROJECT_ACTIONS
+			);
+		},
+	});
+}
+
 function setup_project_toolbar_buttons(frm) {
 	if (!frm.doc.name || frm.is_new()) {
 		return;
 	}
 
 	setup_port_arrival_confirmation_button(frm);
+	setup_confirm_from_shipment_button(frm);
 	setup_cancel_project_button(frm);
 	setup_create_container_allocation_button(frm);
 	setup_add_bill_of_lading_button(frm);

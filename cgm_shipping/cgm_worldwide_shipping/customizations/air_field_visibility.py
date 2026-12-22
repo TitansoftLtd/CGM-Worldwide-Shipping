@@ -24,6 +24,7 @@ SEA_ONLY_PROJECT_FIELDS: tuple[str, ...] = (
 	# Air project names are client reference and quantity, no batch.
 	"custom_batch_no",
 	"custom_cfs_location",
+	"custom_cargo_type",
 	# Container tracker tab.
 	"custom_container_tracker",
 	"custom_section_container_tracking",
@@ -70,7 +71,7 @@ AIR_ONLY_PROJECT_FIELDS: tuple[str, ...] = (
 
 #: Opportunity is where an air file starts, so it carries the same rule.
 #: Port of Loading and Port of Discharge stay: on air they are the airports.
-#: Cargo Type is left to the Shipment Type profile, which already hides it.
+#: Cargo Type (FCL/LCL) is a sea question, so it is hidden on air too.
 SEA_ONLY_OPPORTUNITY_FIELDS: tuple[str, ...] = (
 	"custom_shipping_line",
 	"custom_vessel",
@@ -82,6 +83,7 @@ SEA_ONLY_OPPORTUNITY_FIELDS: tuple[str, ...] = (
 	"custom_station_code",
 	"custom_cargo_cutoff",
 	"custom_batch_no",
+	"custom_cargo_type_",
 )
 
 AIR_ONLY_OPPORTUNITY_FIELDS: tuple[str, ...] = (

@@ -60,7 +60,7 @@
    "options": "CGM Task Template Item"
   },
   {
-   "description": "Which task reaches each shipment status on the Project status chart. The row order is the chart order after Draft - Sea Import's order follows the CGM Sea Import Workflow. A template with no rows uses Sea Import's gates.",
+   "description": "Which task reaches each shipment status on the Project status chart. The row order is the chart order after Draft. A template with no rows uses the default gates.",
    "fieldname": "section_gates",
    "fieldtype": "Section Break",
    "label": "Shipment Status Gates"
