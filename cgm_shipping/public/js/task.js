@@ -1705,6 +1705,29 @@ function mount_cgm_task_toolbar_buttons(frm) {
 
 	add_client_paid_application_mark_complete_button(frm, ui);
 
+	// A step the template allows to be skipped (no IDF, no permits on this shipment).
+	if (
+		frm.doc.docstatus === 0 &&
+		!frm.is_new() &&
+		frm.doc.custom_can_be_not_needed &&
+		frm.doc.status !== "Completed" &&
+		frm.doc.status !== "Cancelled"
+	) {
+		add_cgm_toolbar_button(frm, __("Not Needed"), () => {
+			frappe.confirm(
+				__("This shipment does not need this step. The steps after it will carry on. Continue?"),
+				() => {
+					frappe.call({
+						method: "cgm_shipping.cgm_worldwide_shipping.customizations.task.mark_task_not_needed",
+						args: { task: frm.doc.name },
+						freeze: true,
+						callback: () => frm.reload_doc(),
+					});
+				}
+			);
+		});
+	}
+
 	// No generic "Re-open Task" button: users read it as an invitation to undo a
 	// finished task. The dedicated "Add more…" buttons already reopen and unlock the
 	// documents on the steps where reopening is actually part of the flow, and
@@ -3695,7 +3718,8 @@ function render_task_declaration_register(frm) {
 function configure_entry_arrival_mirror_grid(frm) {
 	/** Create Entry container grid mirrors Project port-arrival confirm (read-only). */
 	const grid = frm.fields_dict.custom_container_updates?.grid;
-	if (!grid) {
+	// Air has no containers: the grid stays hidden by its own depends_on.
+	if (!grid || /^Air /.test(frm.doc.custom_task_flow_key || "")) {
 		return;
 	}
 	frm.toggle_display("custom_section_container_updates", true);

@@ -53,6 +53,7 @@
   "custom_declaration_roles",
   "custom_transport_roles",
   "custom_field_operations_roles",
+  "task_approver_roles",
   "material_request_all_roles",
   "section_hr_roles",
   "custom_hr_roles",
@@ -582,6 +583,13 @@
    "label": "Leave Watchers",
    "options": "CGM Leave Watcher",
    "description": "Told when anyone applies for leave and when the line manager approves. Remove someone to stop their notices. Nobody is told about their own leave."
+  },
+  {
+   "fieldname": "task_approver_roles",
+   "fieldtype": "Table MultiSelect",
+   "label": "Task approver roles",
+   "options": "CGM Role Item",
+   "description": "Roles that may complete a step marked Needs Approval on a task template. Anyone else is told who to ask, and the shipment does not move forward until one of them completes it. Example: Operations Manager, Documentation Coordinator."
   }
  ],
  "grid_page_length": 50,

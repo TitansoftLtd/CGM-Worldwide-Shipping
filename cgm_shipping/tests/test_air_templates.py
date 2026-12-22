@@ -55,18 +55,31 @@ class TestAirExportPlan(unittest.TestCase):
 		row = _by_subject(air_export_tasks(), "Generate airwaybill number")
 		self.assertEqual(row["department_role"], "Documentation")
 
-	def test_the_manifest_step_stays(self):
-		self.assertIn("Obtain manifest and apply for COE", _subjects(air_export_tasks()))
+	def test_the_manifest_and_coe_are_not_steps(self):
+		"""The client's latest walk-through ends the plan at arrival, with no manifest step."""
+		self.assertNotIn("Obtain manifest and apply for COE", _subjects(air_export_tasks()))
 
-	def test_admin_closes_the_job_at_arrival_and_at_delivery(self):
-		"""The client answered "both" to arrival or delivery, so both are steps."""
-		rows = air_export_tasks()
+	def test_the_plan_follows_the_clients_walk_through(self):
 		self.assertEqual(
-			[r["subject"] for r in rows[-2:]],
-			["Confirm arrival at destination airport", "Confirm delivery to consignee"],
+			_subjects(air_export_tasks()),
+			[
+				"Receive documents from client",
+				"Generate airwaybill number",
+				"Do customs export entry",
+				"Finance pays entry",
+				"Weigh package and confirm actual weight",
+				"Upload final airwaybill",
+				"Share freight charges invoice",
+				"Finance pays freight charges",
+				"Upload delivery note",
+				"Confirm shipment arrival",
+			],
 		)
-		for row in rows[-2:]:
-			self.assertEqual(row["department_role"], "Documentation")
+
+	def test_confirming_arrival_closes_the_shipment(self):
+		rows = air_export_tasks()
+		self.assertEqual(rows[-1]["subject"], "Confirm shipment arrival")
+		self.assertEqual(rows[-1]["department_role"], "Documentation")
 
 
 class TestAirImportPlan(unittest.TestCase):
@@ -83,7 +96,7 @@ class TestAirImportPlan(unittest.TestCase):
 		self.assertEqual(last["subject"], "Upload invoice for import charges and delivery note")
 		self.assertEqual(last["department_role"], "Documentation")
 		self.assertEqual(last["required_document_types"], "Import Charges Invoice, Delivery Note")
-		self.assertEqual(last["depends_on_sequences"], str(rows[-2]["sequence_no"]))
+		self.assertEqual(last["depends_on_sequences"], "")
 
 	def test_the_closing_step_waits_for_the_invoice_as_well(self):
 		"""The client: the invoice and receipt come first, then the delivery note."""
@@ -185,14 +198,14 @@ class TestThePatchNamesRealSteps(unittest.TestCase):
 		p = self.patch
 		for subject in (
 			p.INTAKE_STEP,
-			p.ENTRY_PAYMENT_NOW,
 			p.POST_CLEARANCE_APPLICATION,
 			p.POST_CLEARANCE_FINANCE,
 			p.FINAL_STEP,
 		):
 			self.assertIn(subject, _subjects(air_import_tasks()))
-		for subject in (p.AIRWAYBILL_STEP, p.MANIFEST_STEP, *p.CLOSING_STEPS):
-			self.assertIn(subject, _subjects(air_export_tasks()))
+		# The manifest and the two closing steps were retired by
+		# rebuild_air_plans_from_client_notes, so only the airwaybill is still seeded.
+		self.assertIn(p.AIRWAYBILL_STEP, _subjects(air_export_tasks()))
 
 	def test_the_align_patch_creates_the_master_before_it_stamps(self):
 		"""It appends a step stamped from the seed, and the save validates the stamp.
@@ -230,10 +243,10 @@ class TestTheIntakeStepHoldsTheShipment(unittest.TestCase):
 		row = _by_subject(air_import_tasks(), "Receive proforma invoice packing list COA")
 		self.assertNotIn("COA", row["required_document_types"])
 
-	def test_the_next_step_waits_for_it(self):
-		"""Only a block if step 2 depends on it."""
+	def test_the_next_step_does_not_wait_for_it(self):
+		"""Only a Finance step waits for another, so work can start in any order."""
 		rows = air_import_tasks()
-		self.assertEqual(rows[1]["depends_on_sequences"], "1")
+		self.assertEqual(rows[1]["depends_on_sequences"], "")
 
 
 class TestStampedDocumentsBlockCompletion(unittest.TestCase):
@@ -313,3 +326,48 @@ class TestAStepThatDoesNotApplyCanBeCancelled(unittest.TestCase):
 
 if __name__ == "__main__":
 	unittest.main()
+
+
+class TestAirImportClientSteps(unittest.TestCase):
+	def test_steps_the_client_does_outside_the_system_are_not_tasks(self):
+		for gone in (
+			"IDF approved - share with client",
+			"Client inspects and shares draft COC",
+			"Client shares airwaybill",
+			"Shipment arrival - manifest issued",
+			"Lodge draft entry - share with client",
+			"Share documents to ground handling team",
+			"Clearance - verification and permit removal",
+		):
+			self.assertNotIn(gone, _subjects(air_import_tasks()))
+
+	def test_idf_and_permit_steps_can_be_marked_not_needed(self):
+		optional = {r["subject"] for r in air_import_tasks() if r["can_be_not_needed"]}
+		self.assertEqual(
+			optional,
+			{
+				"IDF application (UCR)",
+				"Finance pays UCR",
+				"Apply for pre-clearance permits",
+				"Finance pays permit invoices",
+				"Apply for post-clearance permits",
+				"Finance pays post-clearance permit invoices",
+			},
+		)
+
+	def test_the_documents_check_needs_an_approver_and_is_not_auto_closed(self):
+		row = air_import_tasks()[0]
+		self.assertTrue(row["requires_approval"])
+		self.assertFalse(row["completes_on_intake"])
+
+
+class TestOnlyFinanceStepsWait(unittest.TestCase):
+	def test_a_step_waits_only_when_finance_pays_for_it(self):
+		for rows in (air_import_tasks(), air_export_tasks()):
+			by_seq = {r["sequence_no"]: r for r in rows}
+			for row in rows:
+				if not row["depends_on_sequences"]:
+					continue
+				self.assertEqual(row["department_role"], "Finance", row["subject"])
+				for seq in row["depends_on_sequences"].split(","):
+					self.assertNotEqual(by_seq[int(seq)]["department_role"], "Finance")

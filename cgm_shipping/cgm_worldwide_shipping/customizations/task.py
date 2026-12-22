@@ -4108,6 +4108,53 @@ def on_task_update(doc, _method=None):
 		doc.reload()
 
 
+def task_approver_roles() -> frozenset[str]:
+	"""Roles CGM Shipping Settings names as approvers; the template decides which steps need them."""
+	from cgm_shipping.cgm_worldwide_shipping.customizations.permissions import (
+		_roles_from_settings_field,
+	)
+
+	return _roles_from_settings_field("task_approver_roles")
+
+
+def enforce_task_approval(task) -> None:
+	"""A step marked Needs Approval is completed by an approver, so the shipment waits for one."""
+	if not task.get("custom_requires_approval"):
+		return
+	roles = task_approver_roles()
+	if not roles:
+		return  # nobody configured: do not lock the file
+	if roles & set(frappe.get_roles()):
+		return
+	blocked_dialog(
+		"Approval needed",
+		"This step has to be approved before the shipment can move forward:",
+		[
+			(
+				"Who can approve",
+				"Ask someone with one of these roles to complete it: <b>"
+				+ ", ".join(sorted(roles))
+				+ "</b>.",
+			)
+		],
+	)
+
+
+@frappe.whitelist()
+def mark_task_not_needed(task: str) -> str:
+	"""Close a step this shipment does not need, so the steps after it carry on."""
+	doc = frappe.get_doc("Task", task)
+	doc.check_permission("write")
+	if not doc.get("custom_can_be_not_needed"):
+		frappe.throw(_("This step cannot be marked Not Needed."))
+	if doc.status in ("Completed", "Cancelled"):
+		return doc.status
+	doc.flags.cgm_not_needed = True
+	doc.status = "Cancelled"
+	doc.save()
+	return doc.status
+
+
 def validate_task_completion_requirements(doc, _method=None):
 	"""Task → Completed only when documents, permits, and payments are satisfied."""
 	prev = doc.get_doc_before_save()
@@ -4115,6 +4162,8 @@ def validate_task_completion_requirements(doc, _method=None):
 		return
 	if prev and prev.status == "Completed":
 		return
+
+	enforce_task_approval(doc)
 
 	seq = _sea_task_seq(doc)
 	from cgm_shipping.cgm_worldwide_shipping.customizations.task_behaviour import (
