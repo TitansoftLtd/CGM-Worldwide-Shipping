@@ -430,7 +430,7 @@
    "columns": 0,
    "creation": "2026-06-18 10:36:40.418837",
    "default": null,
-   "depends_on": "eval:['documents','authorization'].includes(doc.custom_intake_stage) || doc.custom_primary_doc_linked",
+   "depends_on": "eval:(['documents','authorization'].includes(doc.custom_intake_stage) || doc.custom_primary_doc_linked) && (doc.custom_mode_of_transport != \"Air\" && !(doc.custom_shipment_type || \"\").startsWith(\"Air\"))",
    "description": null,
    "docstatus": 0,
    "dt": "Opportunity",
