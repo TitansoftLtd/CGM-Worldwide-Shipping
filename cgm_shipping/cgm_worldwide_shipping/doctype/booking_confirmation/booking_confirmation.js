@@ -152,12 +152,14 @@ function remember_return_opportunity(frm, opportunity) {
 }
 
 function get_cgm_return_opportunity(frm) {
+	// The booking's own link first: a leftover value in localStorage from another
+	// session must not send the user to the wrong Opportunity.
+	if (is_saved_opportunity_name(frm.doc.linked_opportunity)) {
+		return frm.doc.linked_opportunity;
+	}
 	const from_storage = localStorage.getItem(CGM_RETURN_OPPORTUNITY_KEY);
 	if (is_saved_opportunity_name(from_storage)) {
 		return from_storage;
-	}
-	if (is_saved_opportunity_name(frm.doc.linked_opportunity)) {
-		return frm.doc.linked_opportunity;
 	}
 	return null;
 }
@@ -211,8 +213,10 @@ function return_to_opportunity_after_submit(frm) {
 	if (frm.doc.docstatus !== 1) {
 		return;
 	}
-	const opportunity = get_cgm_return_opportunity(frm);
-	if (!opportunity || frm.__cgm_returned_to_opportunity) {
+	// No link known here (a booking made from its own list): the server finds the
+	// Opportunity that points at this booking, if there is one.
+	const opportunity = get_cgm_return_opportunity(frm) || "";
+	if (frm.__cgm_returned_to_opportunity) {
 		return;
 	}
 	frm.__cgm_returned_to_opportunity = true;
@@ -239,6 +243,10 @@ function return_to_opportunity_after_submit(frm) {
 		},
 		callback(r) {
 			const target = (!r.exc && r.message && r.message.opportunity) || opportunity;
+			if (!target) {
+				redirect(null);
+				return;
+			}
 			if (!r.exc && r.message) {
 				localStorage.setItem(
 					CGM_PENDING_BOOKING_LINK_KEY,
