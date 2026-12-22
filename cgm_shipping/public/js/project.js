@@ -1998,15 +1998,38 @@ function setup_confirm_from_shipment_button(frm) {
 			frm.remove_custom_button(step.subject, CGM_PROJECT_ACTIONS);
 			frm.add_custom_button(
 				step.subject,
-				() =>
-					frappe.confirm(__("{0}?", [step.subject]), () =>
-						frappe.call({
-							method: "cgm_shipping.cgm_worldwide_shipping.customizations.shipment_arrival.confirm_from_shipment",
-							args: { project: frm.doc.name },
-							freeze: true,
-							callback: () => frm.reload_doc(),
-						})
-					),
+				() => {
+					const dialog = new frappe.ui.Dialog({
+						title: step.subject,
+						fields: [
+							{
+								fieldname: "ata",
+								fieldtype: "Date",
+								label: __("Actual Time of Arrival (ATA)"),
+								reqd: 1,
+								default: frm.doc.custom_actual_time_of_arrival_ata || frappe.datetime.get_today(),
+							},
+							{
+								fieldname: "ata_time",
+								fieldtype: "Time",
+								label: __("Arrival Time"),
+								reqd: 1,
+								default: frm.doc.custom_actual_arrival_time || frappe.datetime.now_time(),
+							},
+						],
+						primary_action_label: __("Confirm Arrival"),
+						primary_action: ({ ata, ata_time }) => {
+							dialog.hide();
+							frappe.call({
+								method: "cgm_shipping.cgm_worldwide_shipping.customizations.shipment_arrival.confirm_from_shipment",
+								args: { project: frm.doc.name, ata, ata_time },
+								freeze: true,
+								callback: () => frm.reload_doc(),
+							});
+						},
+					});
+					dialog.show();
+				},
 				CGM_PROJECT_ACTIONS
 			);
 		},
