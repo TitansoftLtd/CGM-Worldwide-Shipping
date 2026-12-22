@@ -10,6 +10,9 @@ frappe.provide("cgm_shipping.field_rules");
 	const RULE_METHOD =
 		"cgm_shipping.cgm_worldwide_shipping.doctype.shipment_type.shipment_type.get_field_rules";
 	const cache = {};
+	// Rules already fetched, so a refresh can apply them in the same tick it changes fields
+	// instead of 300ms later (which showed as a field appearing, then vanishing).
+	const resolved = {};
 
 	// Opportunity keeps its shipment type in a custom field.
 	const SHIPMENT_TYPE_FIELD = {
@@ -27,13 +30,18 @@ frappe.provide("cgm_shipping.field_rules");
 		if (!cache[shipment_type]) {
 			cache[shipment_type] = frappe
 				.xcall(RULE_METHOD, { shipment_type })
-				.catch(() => ({}));
+				.catch(() => ({}))
+				.then((all) => {
+					resolved[shipment_type] = all || {};
+					return all;
+				});
 		}
 		return cache[shipment_type];
 	};
 
 	cgm_shipping.field_rules.clear_cache = function () {
 		Object.keys(cache).forEach((key) => delete cache[key]);
+		Object.keys(resolved).forEach((key) => delete resolved[key]);
 	};
 
 	// Only touch a property that differs, and redraw a field only when something changed,
@@ -57,6 +65,12 @@ frappe.provide("cgm_shipping.field_rules");
 			if (cur_frm !== frm || frm.doc[type_field] !== shipment_type) {
 				return;
 			}
+			apply_rules(frm, all);
+		});
+	};
+
+	function apply_rules(frm, all) {
+		{
 			const rules = (all || {})[frm.doctype] || {};
 			// Put back any field this form's previous Shipment Type had changed but the
 			// current one does not mention, so switching type never leaves fields stuck.
@@ -105,12 +119,20 @@ frappe.provide("cgm_shipping.field_rules");
 					frm.refresh_field(fieldname);
 				}
 			});
-		});
-	};
+		}
+	}
 
 	// Other scripts re-show fields while a form refreshes, so apply the rules after they
 	// settle. One pending run per form, however many times this is asked for.
 	function apply_later(frm) {
+		const type_field = SHIPMENT_TYPE_FIELD[frm.doctype];
+		const known = type_field && resolved[frm.doc[type_field]];
+		if (known && cur_frm === frm) {
+			// Rules are already here: apply now, so a field the form just hid or showed
+			// is corrected before the screen paints. The delayed pass below still wins
+			// over scripts that re-show fields as the form settles.
+			apply_rules(frm, known);
+		}
 		clearTimeout(frm._cgm_field_rules_timer);
 		frm._cgm_field_rules_timer = setTimeout(() => cgm_shipping.field_rules.apply(frm), 300);
 	}
@@ -118,7 +140,11 @@ frappe.provide("cgm_shipping.field_rules");
 	cgm_shipping.field_rules.apply_later = apply_later;
 
 	Object.keys(SHIPMENT_TYPE_FIELD).forEach((doctype) => {
-		const handlers = { refresh: apply_later };
+		// Fetch the rules before the first refresh so that refresh can apply them at once.
+		const handlers = {
+			refresh: apply_later,
+			onload: (frm) => cgm_shipping.field_rules.load(frm.doc[SHIPMENT_TYPE_FIELD[frm.doctype]]),
+		};
 		handlers[SHIPMENT_TYPE_FIELD[doctype]] = apply_later;
 		frappe.ui.form.on(doctype, handlers);
 	});
