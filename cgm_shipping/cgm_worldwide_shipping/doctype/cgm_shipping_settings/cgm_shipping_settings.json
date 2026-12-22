@@ -54,6 +54,7 @@
   "custom_transport_roles",
   "custom_field_operations_roles",
   "task_approver_roles",
+  "task_reopen_roles",
   "material_request_all_roles",
   "section_hr_roles",
   "custom_hr_roles",
@@ -590,6 +591,13 @@
    "label": "Task approver roles",
    "options": "CGM Role Item",
    "description": "Roles that may complete a step marked Needs Approval on a task template. Anyone else is told who to ask, and the shipment does not move forward until one of them completes it. Example: Operations Manager, Documentation Coordinator."
+  },
+  {
+   "fieldname": "task_reopen_roles",
+   "fieldtype": "Table MultiSelect",
+   "label": "Reopen Not Needed roles",
+   "options": "CGM Role Item",
+   "description": "Roles that may reopen a task someone marked Not Needed, so the steps after it wait for it again. Example: Operations Manager."
   }
  ],
  "grid_page_length": 50,

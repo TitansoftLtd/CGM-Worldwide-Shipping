@@ -1728,6 +1728,36 @@ function mount_cgm_task_toolbar_buttons(frm) {
 		});
 	}
 
+	// A task marked Not Needed can be brought back by the roles Settings names.
+	if (
+		frm.doc.docstatus === 0 &&
+		!frm.is_new() &&
+		frm.doc.status === "Cancelled" &&
+		frm.doc.custom_can_be_not_needed
+	) {
+		frappe.call({
+			method: "cgm_shipping.cgm_worldwide_shipping.customizations.task.can_reopen_not_needed",
+			args: { task: frm.doc.name },
+			callback: (r) => {
+				if (!r.message) {
+					return;
+				}
+				add_cgm_toolbar_button(frm, __("Reopen"), () => {
+					frappe.confirm(
+						__("Bring this step back? The steps after it will wait for it again."),
+						() =>
+							frappe.call({
+								method: "cgm_shipping.cgm_worldwide_shipping.customizations.task.reopen_not_needed_task",
+								args: { task: frm.doc.name },
+								freeze: true,
+								callback: () => frm.reload_doc(),
+							})
+					);
+				});
+			},
+		});
+	}
+
 	// No generic "Re-open Task" button: users read it as an invitation to undo a
 	// finished task. The dedicated "Add more…" buttons already reopen and unlock the
 	// documents on the steps where reopening is actually part of the flow, and

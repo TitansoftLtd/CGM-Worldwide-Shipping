@@ -326,7 +326,16 @@ def retry_intake_auto_complete(project_doc) -> list[str]:
 		return []
 	if not project_ready_for_documents_received(project_doc):
 		return []
-	return auto_complete_initial_sea_tasks(project_doc.name)
+	completed = auto_complete_initial_sea_tasks(project_doc.name)
+	if completed:
+		# Closing the step directly runs no task hook, so the status chart has to be
+		# told: otherwise the shipment stays on Draft with Documents Received done.
+		from cgm_shipping.cgm_worldwide_shipping.customizations.sea_clearance import (
+			sync_project_shipment_status_from_tasks,
+		)
+
+		sync_project_shipment_status_from_tasks(project_doc.name)
+	return completed
 
 
 def _run_post_create_automation(project_name: str, template_name: str) -> None:

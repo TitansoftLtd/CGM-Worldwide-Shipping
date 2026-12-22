@@ -4145,12 +4145,47 @@ def mark_task_not_needed(task: str) -> str:
 	"""Close a step this shipment does not need, so the steps after it carry on."""
 	doc = frappe.get_doc("Task", task)
 	doc.check_permission("write")
-	if not doc.get("custom_can_be_not_needed"):
+	if not doc.get("custom_can_be_not_needed") or doc.get("custom_requires_approval"):
 		frappe.throw(_("This step cannot be marked Not Needed."))
 	if doc.status in ("Completed", "Cancelled"):
 		return doc.status
 	doc.flags.cgm_not_needed = True
 	doc.status = "Cancelled"
+	doc.save()
+	return doc.status
+
+
+def _may_reopen_not_needed() -> bool:
+	from cgm_shipping.cgm_worldwide_shipping.customizations.permissions import (
+		_roles_from_settings_field,
+	)
+
+	return bool(_roles_from_settings_field("task_reopen_roles") & set(frappe.get_roles())) or (
+		"System Manager" in frappe.get_roles()
+	)
+
+
+def _is_not_needed(doc) -> bool:
+	return doc.status == "Cancelled" and bool(doc.get("custom_can_be_not_needed"))
+
+
+@frappe.whitelist()
+def can_reopen_not_needed(task: str) -> bool:
+	"""True when this task was marked Not Needed and the user may bring it back."""
+	doc = frappe.get_doc("Task", task)
+	return _is_not_needed(doc) and _may_reopen_not_needed() and bool(doc.has_permission("read"))
+
+
+@frappe.whitelist()
+def reopen_not_needed_task(task: str) -> str:
+	"""Undo Not Needed: the step is Open again and the steps after it wait for it."""
+	doc = frappe.get_doc("Task", task)
+	if not _is_not_needed(doc):
+		frappe.throw(_("This task was not marked Not Needed."))
+	if not _may_reopen_not_needed():
+		frappe.throw(_("You are not allowed to reopen a task marked Not Needed."), frappe.PermissionError)
+	doc.flags.ignore_permissions = True
+	doc.status = "Open"
 	doc.save()
 	return doc.status
 

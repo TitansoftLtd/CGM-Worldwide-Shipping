@@ -38,7 +38,7 @@ def _row(
 	permit_stage: str = "",
 	required_docs: str = "",
 	container_step: str = "",
-	optional: int = 0,
+	optional: int = 1,
 	approval: int = 0,
 	from_shipment: int = 0,
 ) -> dict:
@@ -77,7 +77,8 @@ def _row(
 		"description": description,
 		"required_document_types": required_docs or "",
 		"container_step": container_step or "",
-		"can_be_not_needed": optional,
+		# Any step can be skipped for a shipment that does not need it, except one that needs approval.
+		"can_be_not_needed": 0 if approval else optional,
 		"requires_approval": approval,
 		"confirmed_from_shipment": from_shipment,
 	}
@@ -474,7 +475,15 @@ def air_export_tasks() -> list[dict]:
 	shared by Admin or the declarant and paid by Finance. The last step closes the job.
 	"""
 	return [
-		_row(1, "Receive documents from client", "Documentation", doc=1, required_docs="CI, PKL"),
+		_row(
+			1,
+			"Receive documents from client",
+			"Documentation",
+			doc=1,
+			required_docs="CI, PKL",
+			# Closes by itself once the client's CI and PKL are attached on the shipment.
+			intake=1,
+		),
 		_row(2, "Generate airwaybill number", "Documentation", doc=1, required_docs="AWB"),
 		_row(3, "Do customs export entry", "Declaration"),
 		_row(4, "Finance pays entry", "Finance", depends=3, finance=1),
