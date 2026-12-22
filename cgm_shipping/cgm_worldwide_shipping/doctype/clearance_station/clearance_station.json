@@ -25,8 +25,7 @@
    "fieldtype": "Link",
    "in_list_view": 1,
    "label": "Location",
-   "options": "CFS Location",
-   "reqd": 1
+   "options": "CFS Location"
   },
   {
    "fieldname": "station_code",
