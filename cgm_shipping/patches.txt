@@ -57,3 +57,5 @@ cgm_shipping.patches.hide_ports_on_air_shipment_types
 cgm_shipping.patches.complete_air_import_intake_task
 cgm_shipping.patches.fill_required_document_types_on_template_tasks
 cgm_shipping.patches.backfill_quantity_from_packages
+cgm_shipping.patches.link_template_departments
+cgm_shipping.patches.flag_shipment_arrival_step

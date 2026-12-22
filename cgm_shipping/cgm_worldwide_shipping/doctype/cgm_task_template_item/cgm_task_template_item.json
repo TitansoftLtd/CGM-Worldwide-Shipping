@@ -25,6 +25,9 @@
   "is_auto_completable",
   "completion_condition",
   "completes_on_intake",
+  "can_be_not_needed",
+  "requires_approval",
+  "confirmed_from_shipment",
   "section_documents",
   "required_document_types"
  ],
@@ -47,9 +50,10 @@
   },
   {
    "columns": 1,
-   "description": "Department stem only, e.g. Operations, Finance, Declaration, Transport, Field. Company suffix added automatically on task creation.",
+   "description": "The department that works this step. Pick it from the list; the company it belongs to is taken from each shipment when its tasks are created.",
    "fieldname": "department_role",
-   "fieldtype": "Data",
+   "fieldtype": "Link",
+   "options": "Department",
    "in_list_view": 1,
    "label": "Department",
    "reqd": 1
@@ -180,6 +184,27 @@
    "label": "Required Document Types",
    "in_list_view": 1,
    "columns": 2
+  },
+  {
+   "default": "0",
+   "fieldname": "can_be_not_needed",
+   "fieldtype": "Check",
+   "label": "Can Be Marked Not Needed",
+   "description": "Some shipments skip this step (no IDF, no permits). Whoever works the file marks it Not Needed and the steps after it carry on."
+  },
+  {
+   "default": "0",
+   "fieldname": "requires_approval",
+   "fieldtype": "Check",
+   "label": "Needs Approval To Complete",
+   "description": "Only the roles listed under Approver Roles in CGM Shipping Settings can complete this step, so the shipment waits for them."
+  },
+  {
+   "default": "0",
+   "fieldname": "confirmed_from_shipment",
+   "fieldtype": "Check",
+   "label": "Confirmed From Shipment Actions",
+   "description": "Anyone who can open the shipment confirms this step from the Actions menu on the Project, so no one needs the task assigned to them."
   }
  ],
  "grid_page_length": 50,

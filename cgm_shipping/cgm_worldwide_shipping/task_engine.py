@@ -175,6 +175,9 @@ def _collect_items(template, _visited: set | None = None) -> list[dict]:
 				"is_auto_completable": bool(row.is_auto_completable),
 				"completion_condition": row.completion_condition or "",
 				"completes_on_intake": bool(row.get("completes_on_intake")),
+				"can_be_not_needed": bool(row.get("can_be_not_needed")),
+				"requires_approval": bool(row.get("requires_approval")),
+				"confirmed_from_shipment": bool(row.get("confirmed_from_shipment")),
 				"required_document_type_names": doc_names,
 				"required_document_types": _serialize_required_document_types(doc_names),
 			}
@@ -191,7 +194,12 @@ def _create_single_task(
 	created_map: dict,
 ) -> str:
 
-	dept_stem = (item.get("department_role") or "").strip()
+	from cgm_shipping.cgm_worldwide_shipping.customizations.permissions import (
+		normalize_department_stem,
+	)
+
+	# The template names a Department; each shipment's tasks use its own company's.
+	dept_stem = normalize_department_stem(item.get("department_role"))
 	department = f"{dept_stem} - {company_abbr}" if company_abbr else dept_stem
 
 	payload = {
@@ -221,6 +229,13 @@ def _create_single_task(
 		("requires_document_upload", "custom_requires_document_upload"),
 		("requires_permit_action", "custom_requires_permit_action"),
 		("is_auto_completable", "custom_is_auto_completable"),
+	):
+		if meta.has_field(dst):
+			payload[dst] = 1 if item.get(src) else 0
+	for src, dst in (
+		("can_be_not_needed", "custom_can_be_not_needed"),
+		("requires_approval", "custom_requires_approval"),
+		("confirmed_from_shipment", "custom_confirmed_from_shipment"),
 	):
 		if meta.has_field(dst):
 			payload[dst] = 1 if item.get(src) else 0

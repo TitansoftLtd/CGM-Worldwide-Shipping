@@ -103,7 +103,8 @@ def effective_completed_task_seqs(tasks: list) -> set[int]:
 		seq = int(row.get("custom_sequence_no") or 0)
 		if not seq:
 			continue
-		if row.get("status") == "Completed":
+		# Not Needed (Cancelled) is done as far as the steps after it are concerned.
+		if row.get("status") in ("Completed", "Cancelled"):
 			completed.add(seq)
 		elif row.get("custom_permit_invoices_submitted") and (
 			(row.get("custom_task_role") or "").strip() == ROLE_PERMIT_APPLICATION
