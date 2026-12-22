@@ -38,6 +38,9 @@ def _row(
 	permit_stage: str = "",
 	required_docs: str = "",
 	container_step: str = "",
+	optional: int = 0,
+	approval: int = 0,
+	from_shipment: int = 0,
 ) -> dict:
 	deps = ""
 	if depends is not None:
@@ -74,6 +77,9 @@ def _row(
 		"description": description,
 		"required_document_types": required_docs or "",
 		"container_step": container_step or "",
+		"can_be_not_needed": optional,
+		"requires_approval": approval,
+		"confirmed_from_shipment": from_shipment,
 	}
 
 
@@ -347,27 +353,35 @@ def sea_export_tasks() -> list[dict]:
 
 
 def air_import_tasks() -> list[dict]:
+	"""Air import as the client runs it.
+
+	Some shipments have no IDF and no permits, so those steps (and the Finance step
+	that pays each) can be marked Not Needed by whoever works the file; the steps
+	after them carry on. Admin receives the documents and an approver signs them
+	off before anything else moves (roles: CGM Shipping Settings > Task approver
+	roles). The client's own steps (sharing the IDF, inspecting the COC, sending the
+	airwaybill, the manifest) happen outside the system and are not tasks.
+	"""
 	return [
 		_row(
 			1,
 			"Receive proforma invoice packing list COA",
 			"Documentation",
 			doc=1,
-			# The documentation officer confirms the set the client sent.
+			# Admin attaches the set; an approver confirms it.
 			role="Document Checkpoint",
 			# No COA: the master marks it optional and half the shipments lack one.
 			required_docs="CI, PKL",
-			# Closed at project creation when the client's CI and PKL are already attached.
-			intake=1,
+			approval=1,
 		),
 		_row(
 			2,
 			"IDF application (UCR)",
 			"Declaration",
-			depends=1,
 			role="Application",
 			payment_kind="UCR",
 			required_docs="IDF_CERT",
+			optional=1,
 		),
 		_row(
 			3,
@@ -377,15 +391,16 @@ def air_import_tasks() -> list[dict]:
 			finance=1,
 			role="Finance Payment",
 			payment_kind="UCR",
+			optional=1,
 		),
 		_row(
 			4,
 			"Apply for pre-clearance permits",
 			"Declaration",
-			depends=3,
 			permit=1,
 			role="Permit Application",
 			permit_stage="Pre-clearance",
+			optional=1,
 		),
 		_row(
 			5,
@@ -397,74 +412,51 @@ def air_import_tasks() -> list[dict]:
 			role="Permit Finance",
 			permit_stage="Pre-clearance",
 			payment_kind="Permit",
+			optional=1,
 		),
+		_row(6, "Confirm shipment arrival", "Documentation", from_shipment=1),
 		_row(
-			6,
-			"IDF approved - share with client",
-			"Operations",
-			depends=3,
-			auto=1,
-			condition="project.custom_entry_no",
-			role="Auto Complete",
-		),
-		_row(7, "Client inspects and shares draft COC", "Operations", depends=6),
-		_row(8, "Client shares airwaybill", "Documentation", depends=7, doc=1, role="Document", required_docs="AWB"),
-		_row(
-			9,
-			"Shipment arrival - manifest issued",
-			"Operations",
-			depends=8,
-			doc=1,
-			auto=1,
-			condition="project.custom_actual_time_of_arrival_ata",
-			role="Auto Complete",
-		),
-		_row(10, "Lodge draft entry - share with client", "Declaration", depends=9, role="Document"),
-		_row(
-			11,
+			7,
 			"Register entry - share e-slip for tax payment",
 			"Declaration",
-			depends=10,
 			role="Application",
 			payment_kind="ENTRY_SLIP",
 		),
 		_row(
-			12,
+			8,
 			"Finance pays entry",
 			"Finance",
-			depends=11,
+			depends=7,
 			finance=1,
 			role="Finance Payment",
 			payment_kind="ENTRY_SLIP",
 		),
 		_row(
-			13,
+			9,
 			"Apply for post-clearance permits",
 			"Declaration",
-			depends=12,
 			permit=1,
 			role="Permit Application",
 			permit_stage="Post-clearance",
+			optional=1,
 		),
 		_row(
-			14,
+			10,
 			"Finance pays post-clearance permit invoices",
 			"Finance",
-			depends=13,
+			depends=9,
 			finance=1,
 			permit=1,
 			role="Permit Finance",
 			permit_stage="Post-clearance",
 			payment_kind="Permit",
+			optional=1,
 		),
-		_row(15, "Share documents to ground handling team", "Field Operations", depends=14, doc=1, role="Document"),
-		_row(16, "Clearance - verification and permit removal", "Field Operations", depends=15),
-		_row(17, "Release and entry settlement", "Operations", depends=16),
+		_row(11, "Release and entry settlement", "Operations"),
 		_row(
-			18,
+			12,
 			"Upload invoice for import charges and delivery note",
 			"Documentation",
-			depends=17,
 			doc=1,
 			role="Document",
 			# The invoice comes first, then the delivery note that closes the job.
@@ -472,27 +464,27 @@ def air_import_tasks() -> list[dict]:
 		),
 	]
 
-
 def air_export_tasks() -> list[dict]:
-	"""Air export from client documents through delivery.
+	"""Air export from client documents through arrival of the shipment.
 
-	Airport handover and airline handover happen on their own, so they are not
-	tasks. The flight departure is a date on the shipment (ATD), not a step.
-	Admin raises the airwaybill number, not the declarant.
+	Airport and airline handover, the manifest and COE happen on their own, so they
+	are not tasks; the flight departure is a date on the shipment (ATD). Admin raises
+	and uploads the airwaybill, the declarant does the entry and Finance pays it,
+	then the final airwaybill follows the actual weight. The freight invoice is
+	shared by Admin or the declarant and paid by Finance. The last step closes the job.
 	"""
 	return [
-		_row(1, "Receive documents from client", "Documentation", doc=1),
-		_row(2, "Get origin and destination address", "Operations", depends=1),
-		_row(3, "Check rates from airlines and select route", "Operations", depends=2),
-		_row(4, "Generate airwaybill number", "Documentation", depends=3, doc=1, required_docs="AWB"),
-		_row(5, "Do customs export entry", "Declaration", depends=4),
-		_row(6, "Weigh package and confirm dimensions", "Field Operations", depends=5),
-		_row(7, "Book and pay freight and handling charges", "Finance", depends=6, finance=1),
-		_row(8, "Obtain manifest and apply for COE", "Declaration", depends=7, doc=1),
-		_row(9, "Confirm arrival at destination airport", "Documentation", depends=8),
-		_row(10, "Confirm delivery to consignee", "Documentation", depends=9),
+		_row(1, "Receive documents from client", "Documentation", doc=1, required_docs="CI, PKL"),
+		_row(2, "Generate airwaybill number", "Documentation", doc=1, required_docs="AWB"),
+		_row(3, "Do customs export entry", "Declaration"),
+		_row(4, "Finance pays entry", "Finance", depends=3, finance=1),
+		_row(5, "Weigh package and confirm actual weight", "Field Operations"),
+		_row(6, "Upload final airwaybill", "Documentation", doc=1, required_docs="AWB"),
+		_row(7, "Share freight charges invoice", "Documentation", doc=1),
+		_row(8, "Finance pays freight charges", "Finance", depends=7, finance=1),
+		_row(9, "Upload delivery note", "Documentation", doc=1, required_docs="Delivery Note"),
+		_row(10, "Confirm shipment arrival", "Documentation", from_shipment=1),
 	]
-
 
 def sea_transit_import_tasks() -> list[dict]:
 	"""Sea transit import from B/L through transit-country taxes to border delivery.
@@ -726,22 +718,21 @@ AIR_IMPORT_GATES: list[dict] = [
 	_gate("UCR Applied", 2),
 	_gate("UCR Paid", 3),
 	_gate("Pre-clearance", 5),
-	_gate("Final Docs Received", 8),
-	_gate("Entry Lodged", 10),
-	_gate("Entry Paid", 12),
+	_gate("Entry Lodged", 7),
+	_gate("Entry Paid", 8),
 	# Reached when Finance has paid, as pre-clearance is on 5.
-	_gate("Post-clearance", 14),
-	_gate("Field Clearance", 16),
-	_gate("Completed", 18),
+	_gate("Post-clearance", 10),
+	_gate("Field Clearance", 11),
+	_gate("Completed", 12),
 ]
 
-# Air Export: client docs → AWB → export entry → freight → COE → arrival → delivery.
+# Air Export: client docs → AWB → export entry → freight → delivery note → arrival.
 AIR_EXPORT_GATES: list[dict] = [
 	_gate("Documents Received", 1),
-	_gate("Final Docs Received", 4),
-	_gate("Entry Lodged", 5),
-	_gate("Entry Paid", 7),
-	# The manifest is issued once the flight is away.
+	_gate("Final Docs Received", 2),
+	_gate("Entry Lodged", 3),
+	_gate("Entry Paid", 4),
+	# Freight is paid and the cargo is on its way.
 	_gate("In Transit", 8),
 	_gate("Completed", 10),
 ]
@@ -904,6 +895,23 @@ def seed_project_types_from_tracker_modes() -> None:
 		ensure_project_type(row["mode_name"])
 
 
+def resolve_department(stem: str) -> str:
+	"""The Department record for a stem such as "Finance", else the stem unchanged."""
+	import frappe
+
+	stem = (stem or "").strip()
+	if not stem or not frappe.db.exists("DocType", "Department"):
+		return stem
+	if frappe.db.exists("Department", stem):
+		return stem
+	return (
+		frappe.db.get_value(
+			"Department", {"department_name": stem, "disabled": 0}, "name", order_by="creation asc"
+		)
+		or stem
+	)
+
+
 def seed_cgm_task_templates() -> None:
 	"""Insert default templates when missing only — never overwrite site edits."""
 	import frappe
@@ -926,9 +934,11 @@ def seed_cgm_task_templates() -> None:
 			}
 		)
 		for task in definition.get("tasks") or []:
-			doc.append("tasks", task)
+			doc.append("tasks", {**task, "department_role": resolve_department(task["department_role"])})
 		for gate in definition.get("gates") or []:
 			doc.append("gates", gate)
+		# A department not created yet leaves the bare name, which the engine understands.
+		doc.flags.ignore_links = True
 		doc.insert(ignore_permissions=True)
 
 
