@@ -489,6 +489,10 @@ def get_booking_submit_payload(booking_name: str, opportunity: str | None = None
 	if doc.docstatus != 1:
 		frappe.throw("Booking Confirmation must be submitted first.")
 
+	if not is_valid_opportunity_link(opportunity):
+		opportunity = doc.get(OPPORTUNITY_SOURCE_FIELD) or frappe.db.get_value(
+			"Opportunity", {OPPORTUNITY_BOOKING_FIELD: doc.name}, "name"
+		)
 	linked_opportunity = sync_opportunity_from_submitted_booking(doc, opportunity)
 	payload = booking_propagation_payload(doc)
 	payload["opportunity"] = linked_opportunity
