@@ -47,9 +47,9 @@ def confirm_from_shipment(project: str, ata: str | None = None, ata_time: str | 
 	if not name:
 		frappe.throw(_("Nothing is waiting to be confirmed on this shipment."))
 	if not ata:
-		frappe.throw(_("Enter the Actual Time of Arrival (ATA)."))
+		frappe.throw(_("Enter the Arrival Date."))
 	if not ata_time:
-		frappe.throw(_("Enter the time the shipment arrived."))
+		frappe.throw(_("Enter the Actual Time of Arrival (ATA)."))
 	doc = frappe.get_doc("Project", project)
 	doc.flags.ignore_permissions = True
 	doc.set(ATA_FIELD, ata)

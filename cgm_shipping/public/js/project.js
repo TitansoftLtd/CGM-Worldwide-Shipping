@@ -2005,14 +2005,14 @@ function setup_confirm_from_shipment_button(frm) {
 							{
 								fieldname: "ata",
 								fieldtype: "Date",
-								label: __("Actual Time of Arrival (ATA)"),
+								label: __("Arrival Date"),
 								reqd: 1,
 								default: frm.doc.custom_actual_time_of_arrival_ata || frappe.datetime.get_today(),
 							},
 							{
 								fieldname: "ata_time",
 								fieldtype: "Time",
-								label: __("Arrival Time"),
+								label: __("Actual Time of Arrival (ATA)"),
 								reqd: 1,
 								default: frm.doc.custom_actual_arrival_time || frappe.datetime.now_time(),
 							},
