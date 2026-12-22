@@ -186,11 +186,11 @@
    "columns": 2
   },
   {
-   "default": "0",
+   "default": "1",
    "fieldname": "can_be_not_needed",
    "fieldtype": "Check",
    "label": "Can Be Marked Not Needed",
-   "description": "Some shipments skip this step (no IDF, no permits). Whoever works the file marks it Not Needed and the steps after it carry on."
+   "description": "Whoever works the file can mark this step Not Needed for a shipment that does not need it, and the steps after it carry on. Leave it off on a step that must always be done. A step that needs approval cannot be skipped."
   },
   {
    "default": "0",

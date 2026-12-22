@@ -341,19 +341,12 @@ class TestAirImportClientSteps(unittest.TestCase):
 		):
 			self.assertNotIn(gone, _subjects(air_import_tasks()))
 
-	def test_idf_and_permit_steps_can_be_marked_not_needed(self):
-		optional = {r["subject"] for r in air_import_tasks() if r["can_be_not_needed"]}
-		self.assertEqual(
-			optional,
-			{
-				"IDF application (UCR)",
-				"Finance pays UCR",
-				"Apply for pre-clearance permits",
-				"Finance pays permit invoices",
-				"Apply for post-clearance permits",
-				"Finance pays post-clearance permit invoices",
-			},
-		)
+	def test_every_step_but_the_approval_step_can_be_marked_not_needed(self):
+		for rows in (air_import_tasks(), air_export_tasks()):
+			for row in rows:
+				self.assertEqual(
+					bool(row["can_be_not_needed"]), not row["requires_approval"], row["subject"]
+				)
 
 	def test_the_documents_check_needs_an_approver_and_is_not_auto_closed(self):
 		row = air_import_tasks()[0]

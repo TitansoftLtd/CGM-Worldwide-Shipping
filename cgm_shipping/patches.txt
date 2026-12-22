@@ -63,3 +63,4 @@ cgm_shipping.patches.flag_shipment_arrival_step
 cgm_shipping.patches.depend_only_on_finance_pairs_in_air_plans
 cgm_shipping.patches.add_arrival_step_to_air_import
 cgm_shipping.patches.align_air_export_transport_documents
+cgm_shipping.patches.allow_not_needed_on_every_step_but_approval

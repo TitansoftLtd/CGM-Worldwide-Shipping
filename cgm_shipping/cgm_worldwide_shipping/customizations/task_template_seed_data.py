@@ -38,7 +38,7 @@ def _row(
 	permit_stage: str = "",
 	required_docs: str = "",
 	container_step: str = "",
-	optional: int = 0,
+	optional: int = 1,
 	approval: int = 0,
 	from_shipment: int = 0,
 ) -> dict:
@@ -77,7 +77,8 @@ def _row(
 		"description": description,
 		"required_document_types": required_docs or "",
 		"container_step": container_step or "",
-		"can_be_not_needed": optional,
+		# Any step can be skipped for a shipment that does not need it, except one that needs approval.
+		"can_be_not_needed": 0 if approval else optional,
 		"requires_approval": approval,
 		"confirmed_from_shipment": from_shipment,
 	}

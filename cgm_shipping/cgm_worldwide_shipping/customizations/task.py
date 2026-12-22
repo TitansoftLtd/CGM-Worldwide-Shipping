@@ -4145,7 +4145,7 @@ def mark_task_not_needed(task: str) -> str:
 	"""Close a step this shipment does not need, so the steps after it carry on."""
 	doc = frappe.get_doc("Task", task)
 	doc.check_permission("write")
-	if not doc.get("custom_can_be_not_needed"):
+	if not doc.get("custom_can_be_not_needed") or doc.get("custom_requires_approval"):
 		frappe.throw(_("This step cannot be marked Not Needed."))
 	if doc.status in ("Completed", "Cancelled"):
 		return doc.status
