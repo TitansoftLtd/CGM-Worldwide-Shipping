@@ -475,7 +475,15 @@ def air_export_tasks() -> list[dict]:
 	shared by Admin or the declarant and paid by Finance. The last step closes the job.
 	"""
 	return [
-		_row(1, "Receive documents from client", "Documentation", doc=1, required_docs="CI, PKL"),
+		_row(
+			1,
+			"Receive documents from client",
+			"Documentation",
+			doc=1,
+			required_docs="CI, PKL",
+			# Closes by itself once the client's CI and PKL are attached on the shipment.
+			intake=1,
+		),
 		_row(2, "Generate airwaybill number", "Documentation", doc=1, required_docs="AWB"),
 		_row(3, "Do customs export entry", "Declaration"),
 		_row(4, "Finance pays entry", "Finance", depends=3, finance=1),
