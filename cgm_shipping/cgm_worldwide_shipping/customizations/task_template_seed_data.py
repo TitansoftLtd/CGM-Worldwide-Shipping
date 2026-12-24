@@ -453,9 +453,8 @@ def air_import_tasks() -> list[dict]:
 			payment_kind="Permit",
 			optional=1,
 		),
-		_row(11, "Release and entry settlement", "Operations"),
 		_row(
-			12,
+			11,
 			"Upload invoice for import charges and delivery note",
 			"Documentation",
 			doc=1,
@@ -484,15 +483,11 @@ def air_export_tasks() -> list[dict]:
 			# Closes by itself once the client's CI and PKL are attached on the shipment.
 			intake=1,
 		),
-		_row(2, "Generate airwaybill number", "Documentation", doc=1, required_docs="AWB"),
-		_row(3, "Do customs export entry", "Declaration"),
-		_row(4, "Finance pays entry", "Finance", depends=3, finance=1),
-		_row(5, "Weigh package and confirm actual weight", "Field Operations"),
-		_row(6, "Upload final airwaybill", "Documentation", doc=1, required_docs="AWB"),
-		_row(7, "Share freight charges invoice", "Documentation", doc=1),
-		_row(8, "Finance pays freight charges", "Finance", depends=7, finance=1),
-		_row(9, "Upload delivery note", "Documentation", doc=1, required_docs="Delivery Note"),
-		_row(10, "Confirm shipment arrival", "Documentation", from_shipment=1),
+		_row(2, "Do customs export entry", "Declaration"),
+		_row(3, "Finance pays entry", "Finance", depends=2, finance=1),
+		_row(4, "Share freight charges invoice", "Documentation", doc=1),
+		_row(5, "Finance pays freight charges", "Finance", depends=4, finance=1),
+		_row(6, "Confirm shipment arrival", "Documentation", from_shipment=1),
 	]
 
 def sea_transit_import_tasks() -> list[dict]:
@@ -731,19 +726,17 @@ AIR_IMPORT_GATES: list[dict] = [
 	_gate("Entry Paid", 8),
 	# Reached when Finance has paid, as pre-clearance is on 5.
 	_gate("Post-clearance", 10),
-	_gate("Field Clearance", 11),
-	_gate("Completed", 12),
+	_gate("Completed", 11),
 ]
 
 # Air Export: client docs → AWB → export entry → freight → delivery note → arrival.
 AIR_EXPORT_GATES: list[dict] = [
 	_gate("Documents Received", 1),
-	_gate("Final Docs Received", 2),
-	_gate("Entry Lodged", 3),
-	_gate("Entry Paid", 4),
+	_gate("Entry Lodged", 2),
+	_gate("Entry Paid", 3),
 	# Freight is paid and the cargo is on its way.
-	_gate("In Transit", 8),
-	_gate("Completed", 10),
+	_gate("In Transit", 5),
+	_gate("Completed", 6),
 ]
 
 # Sea Transit Import leaves out the Sea Import-only statuses (UCR, permits,
