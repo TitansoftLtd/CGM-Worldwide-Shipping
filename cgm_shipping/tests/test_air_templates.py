@@ -51,9 +51,14 @@ class TestAirExportPlan(unittest.TestCase):
 		"""The client wanted the departure kept, as a field and not a step."""
 		self.assertIn("custom_actual_time_of_departure_atd", _project_fields())
 
-	def test_admin_raises_the_airwaybill_number(self):
-		row = _by_subject(air_export_tasks(), "Generate airwaybill number")
-		self.assertEqual(row["department_role"], "Documentation")
+	def test_the_steps_done_offline_are_not_tasks(self):
+		for gone in (
+			"Generate airwaybill number",
+			"Weigh package and confirm actual weight",
+			"Upload final airwaybill",
+			"Upload delivery note",
+		):
+			self.assertNotIn(gone, _subjects(air_export_tasks()))
 
 	def test_the_manifest_and_coe_are_not_steps(self):
 		"""The client's latest walk-through ends the plan at arrival, with no manifest step."""
@@ -64,14 +69,10 @@ class TestAirExportPlan(unittest.TestCase):
 			_subjects(air_export_tasks()),
 			[
 				"Receive documents from client",
-				"Generate airwaybill number",
 				"Do customs export entry",
 				"Finance pays entry",
-				"Weigh package and confirm actual weight",
-				"Upload final airwaybill",
 				"Share freight charges invoice",
 				"Finance pays freight charges",
-				"Upload delivery note",
 				"Confirm shipment arrival",
 			],
 		)
@@ -203,9 +204,9 @@ class TestThePatchNamesRealSteps(unittest.TestCase):
 			p.FINAL_STEP,
 		):
 			self.assertIn(subject, _subjects(air_import_tasks()))
-		# The manifest and the two closing steps were retired by
-		# rebuild_air_plans_from_client_notes, so only the airwaybill is still seeded.
-		self.assertIn(p.AIRWAYBILL_STEP, _subjects(air_export_tasks()))
+		# The airwaybill step was retired by drop_offline_steps_from_air_plans; the old
+		# patch only acts on it if a site still has it.
+		self.assertNotIn(p.AIRWAYBILL_STEP, _subjects(air_export_tasks()))
 
 	def test_the_align_patch_creates_the_master_before_it_stamps(self):
 		"""It appends a step stamped from the seed, and the save validates the stamp.

@@ -115,8 +115,10 @@ def derive_transport_documents_from_flags(row: dict | None) -> list[dict]:
 
 	rows: list[tuple[str, int, bool]] = []
 
-	# Air freight always uses Air Waybill. Sea export uses Booking + BL.
+	# Air freight starts with the Air Waybill, or from a Booking Confirmation when the
+	# waybill is not issued yet (listed first, never required on air).
 	if mode == "air":
+		rows.append(("Booking Confirmation", 0, False))
 		rows.append(("Air Waybill", 1, True))
 	elif outbound:
 		rows.append(("Booking Confirmation", 1, True))
