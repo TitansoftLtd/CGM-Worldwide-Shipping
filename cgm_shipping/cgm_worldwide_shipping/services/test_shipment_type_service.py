@@ -9,7 +9,7 @@ from cgm_shipping.cgm_worldwide_shipping.services.shipment_type_service import (
 
 
 class TestShipmentTypeService(IntegrationTestCase):
-	def test_air_export_derives_air_waybill_only(self):
+	def test_air_export_derives_booking_first_then_air_waybill(self):
 		rows = derive_transport_documents_from_flags(
 			{
 				"default_mode_of_transport": "Air",
@@ -18,8 +18,12 @@ class TestShipmentTypeService(IntegrationTestCase):
 				"primary_transport_document": "Air Waybill",
 			}
 		)
-		labels = {row["transport_document"] for row in rows}
-		self.assertEqual(labels, {"Air Waybill"})
+		self.assertEqual(
+			[row["transport_document"] for row in rows], ["Booking Confirmation", "Air Waybill"]
+		)
+		by_label = {row["transport_document"]: row for row in rows}
+		self.assertTrue(by_label["Air Waybill"]["is_required_for_start"])
+		self.assertFalse(by_label["Booking Confirmation"]["is_required_for_start"])
 
 	def test_air_does_not_force_booking_confirmation_required(self):
 		from cgm_shipping.cgm_worldwide_shipping.services.shipment_type_service import (
@@ -101,7 +105,10 @@ class TestShipmentTypeService(IntegrationTestCase):
 			self.skipTest("Air Export lists no transport documents")
 
 		allowed = get_allowed_transport_documents("Air Export")
-		self.assertEqual([row["transport_document"] for row in allowed], configured)
+		# Listed by sort order (Booking Confirmation first), not by row position.
+		self.assertEqual(
+			sorted(row["transport_document"] for row in allowed), sorted(configured)
+		)
 
 		# Only the primary document gates the start; see the booking test above.
 		by_label = {row["transport_document"]: row for row in allowed}
